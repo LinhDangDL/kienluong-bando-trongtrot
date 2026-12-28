@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bản đồ số trồng trọt Kiên Lương</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--g:#0f5132;--g2:#198754;--bg:#f4f7f5;--card:#fff;--muted:#5c6b63;--red:#c0392b;--org:#e67e22;--yel:#d4a106;--blue:#1f6fb2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#1d2a23;font-size:15px}
+header{background:var(--g);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;height:52px}
+header h1{font-size:15px;margin:0;flex:1;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-weight:400;opacity:.85;font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
+#status{font-size:11px;background:rgba(255,255,255,.15);padding:3px 7px;border-radius:10px;white-space:nowrap}
+#wrap{display:flex;flex-direction:column;height:calc(100% - 52px)}
+#map{height:52vh;min-height:280px;position:relative}
+#panel{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+@media(min-width:900px){#wrap{flex-direction:row}#map{height:100%;flex:1.3}#panel{flex:1;max-width:560px}}
+.tabs{display:flex;overflow-x:auto;gap:4px;padding:6px;background:#e3ece6;position:sticky;top:0;z-index:5;scrollbar-width:none}
+.tabs button{flex:0 0 auto;border:0;background:#fff;border-radius:16px;padding:7px 11px;font-size:13px;color:var(--g);font-weight:600}
+.tabs button.on{background:var(--g);color:#fff}
+.tab{display:none;padding:10px}
+.tab.on{display:block}
+.card{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h3{margin:0 0 6px;font-size:15px;color:var(--g)}
+.muted{color:var(--muted);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kpi{background:#f0f6f2;border-radius:8px;padding:8px}
+.kpi b{font-size:20px;display:block}
+.kpi span{font-size:12px;color:var(--muted)}
+.bar{height:8px;background:#e6e6e6;border-radius:4px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #e3e9e5;padding:5px 4px;text-align:left;vertical-align:top}
+th{background:#f0f6f2}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:600;color:#fff}
+.t-red{background:var(--red)}.t-org{background:var(--org)}.t-yel{background:var(--yel)}.t-grn{background:var(--g2)}.t-blu{background:var(--blue)}.t-gry{background:#7f8c8d}
+.alert{border-left:5px solid var(--red);background:#fdecea;padding:8px;border-radius:6px;margin-bottom:6px;font-size:13.5px}
+.alert.o{border-color:var(--org);background:#fff4e5}.alert.g{border-color:var(--g2);background:#eaf6ee}.alert.b{border-color:var(--blue);background:#e8f1fa}
+.btn{border:0;background:var(--g2);color:#fff;padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600;margin:2px}
+.btn.sec{background:#fff;color:var(--g);border:1px solid var(--g2)}
+.btn.red{background:var(--red)}
+select,input{font-size:15px;padding:6px;border-radius:6px;border:1px solid #bbb;max-width:100%}
+.mapbtns{position:absolute;left:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:5px}
+.mapbtns button{border:0;border-radius:8px;padding:7px 9px;background:rgba(255,255,255,.95);font-weight:700;font-size:12.5px;color:var(--g);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mapbtns button.on{background:var(--g);color:#fff}
+#navbox{position:absolute;bottom:8px;left:8px;right:8px;z-index:3;background:rgba(15,81,50,.93);color:#fff;border-radius:10px;padding:8px 10px;font-size:13.5px;display:none}
+#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:99;max-width:92%;display:flex;flex-direction:column;gap:6px}
+#toast div{background:#222;color:#fff;padding:9px 13px;border-radius:9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.mk{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+.mk.pin{background:#e74c3c;width:28px;height:28px;font-size:15px}
+.mk.off{background:#0b5394;width:26px;height:26px;font-size:13px;border-color:#ffd54f}.mk.off.stale{background:#7f8c8d;border-color:#fff}.mk.gate{background:#2471a3}.mk.sea{background:#17a2b8}.mk.place{background:#8e44ad}.mk.user{background:#f39c12}.mk.me{background:#2e86de;animation:pl 1.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(46,134,222,.7)}100%{box-shadow:0 0 0 14px rgba(46,134,222,0)}}
+.legend{position:absolute;right:8px;bottom:30px;z-index:2;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 8px;font-size:11px;line-height:1.6}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.legend.min div:not(:first-child){display:none}
+canvas{max-width:100%}
+a{color:var(--blue)}
+.src{font-size:11.5px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;color:var(--g)}
+.crop{border-left:4px solid var(--g2)}
+.ref{font-size:11px;background:#fff3cd;color:#7a5b00;padding:1px 6px;border-radius:6px;font-weight:600}
+#fm{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.fmbox{background:#fff;width:100%;max-width:600px;max-height:92vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+@media(min-width:700px){#fm{align-items:center}.fmbox{border-radius:14px}}
+.fmhead{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e3e9e5;color:var(--g)}.fmhead a{text-decoration:none;font-size:18px}
+.fmbody{overflow:auto;padding:10px 12px}.fmfoot{padding:8px 12px;border-top:1px solid #e3e9e5;text-align:right}
+.fl{display:block;margin:6px 0;font-size:13px;color:var(--muted)}.fl input:not([type=checkbox]),.fl select,.fl textarea{display:block;width:100%;margin-top:2px;font-size:15px;padding:7px;border:1px solid #bbb;border-radius:6px;font-family:inherit}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eef2ef;padding:7px 0}.row .btns{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-start;justify-content:flex-end}
+.btn.sm{padding:5px 9px;font-size:12.5px}.btn[disabled]{opacity:.5}
+.loop{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:8px 0}.loop span{display:flex;flex-direction:column;align-items:center;background:#eee;border-radius:8px;padding:3px 5px;font-size:16px;opacity:.55}.loop span.ok{background:#d1f2e0;opacity:1}.loop small{font-size:9.5px}.loop i{color:#999;font-style:normal}
+.ev{border-left:3px solid var(--g2);padding:5px 8px;margin:7px 0;background:#fafcfb;font-size:13.5px}.thumb{width:76px;height:76px;object-fit:cover;border-radius:6px;margin:3px 3px 0 0}
+#drawbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(192,57,43,.95);color:#fff;border-radius:10px;padding:6px 10px;display:none;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap;max-width:94%}
+#printv,#trace{display:none}body.printing #printv{display:block}body.printing>*:not(#printv){display:none!important}
+#trace{position:fixed;inset:0;z-index:60;background:#f4f7f5;overflow:auto;padding:10px}
+.paper{background:#fff;max-width:800px;margin:auto;padding:16px;font-size:14px;line-height:1.5}.paper table td,.paper table th{border:1px solid #ccc}
+.pvbar{position:sticky;top:0;background:#e3ece6;padding:8px;z-index:2;text-align:center}
+.labels{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.lbl{display:flex;gap:6px;border:1px dashed #888;padding:6px;font-size:11.5px;line-height:1.35;break-inside:avoid}.lq{width:125px;flex:0 0 125px}.lq svg{width:125px;height:125px}
+#qrbox svg{width:100%;height:auto}
+@media print{.noprint,.pvbar{display:none!important}body{background:#fff}.paper{padding:0;max-width:none}#trace{position:static}}
+#perm{background:#fff8e1;border-bottom:1px solid #f0d58a;padding:8px 10px;font-size:13.5px;display:none}#perm .btn{padding:6px 10px;font-size:13px}
+.live{font-size:11px;background:#d1f2e0;color:#0f5132;padding:1px 6px;border-radius:6px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Bản đồ trồng trọt Kiên Lương<small>Xã Kiên Lương, An Giang (trước 7/2025: H. Kiên Lương, Kiên Giang)</small></h1>
+  <span id="status">Đang tải…</span>
+</header>
+<div id="toast"></div>
+<div id="perm"></div>
+<div id="wrap">
+  <div id="map">
+    <div class="mapbtns">
+      <button id="b3d" class="on">3D</button>
+      <button id="bfly">✈️ Bay 3D</button>
+      <button id="bme">📍 Tôi</button>
+      <button id="bpick">🎯 Chọn điểm</button>
+      <button id="bhome">🏠 Điểm ghim</button>
+      <button id="bzone" title="Lớp minh họa – không phải số đo">🗺 Minh họa</button>
+    </div>
+    <div class="legend min" id="legend" onclick="this.classList.toggle('min')">
+      <div><b>Chú giải ▾</b></div>
+      <div><i style="background:#e74c3c"></i>Điểm ghim của bạn</div>
+      <div><i style="background:#0b5394;border:2px solid #ffd54f"></i>Trạm KTTV chính thức (VNDMS)</div>
+      <div><i style="background:#7f8c8d"></i>Trạm không có số liệu hiện tại</div>
+      <div><i style="background:#2471a3"></i>Cống (theo OpenStreetMap)</div>
+      <div><i style="background:#17a2b8"></i>Ô mô hình triều Open-Meteo (không phải trạm)</div>
+      <div><i style="background:#8e44ad"></i>Địa danh</div>
+      <div><i style="background:#f39c12"></i>Điểm đo bạn tự nhập</div>
+      <div><i style="background:#f1c40f;border-radius:2px"></i>Vùng trồng bạn vẽ</div>
+      <div><i style="background:rgba(46,204,113,.6);border-radius:2px"></i>Vùng gợi ý minh họa (bật bằng nút 🗺)</div>
+    </div>
+    <div id="navbox"></div>
+    <div id="drawbar"></div>
+  </div>
+  <div id="panel">
+    <div class="tabs" id="tabs"></div>
+    <section class="tab" id="t-idx"></section>
+    <section class="tab" id="t-farm"></section>
+    <section class="tab" id="t-diary"></section>
+    <section class="tab" id="t-cus"></section>
+    <section class="tab" id="t-wx"></section>
+    <section class="tab" id="t-tide"></section>
+    <section class="tab" id="t-sal"></section>
+    <section class="tab" id="t-soil"></section>
+    <section class="tab" id="t-crop"></section>
+    <section class="tab" id="t-cal"></section>
+    <section class="tab" id="t-model"></section>
+    <section class="tab" id="t-nav"></section>
+    <section class="tab" id="t-src"></section>
+  </div>
+</div>
+<script>
+/*OFFICIAL_DATA_START*/const OFFICIAL={"fetched_at": "2026-11-19T07:53:02+07:00", "provider": "VNDMS – Cục Quản lý đê điều và Phòng, chống thiên tai", "provider_url": "https://vndms.gov.vn", "radius_km": 100.0, "pin": [10.230439, 104.665304], "stations": [{"kind": "rain", "name": "Châu Đốc", "code": "66760", "province": "An Giang", "river": "Hậu", "agency": "TV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.706, "lon": 105.125, "dist_km": 73.0, "detail_id": "66760", "detail_src": "TV", "value": 1.0, "unit": "mm/24h", "obs_time": "2026-11-18T07:00:00+07:00", "series": [["2026-11-18T07:00:00+07:00", 1.0]], "alarm": null, "rain24": 1.0, "rain3d": 1.0, "rain7d": 37.0}, {"kind": "temp", "name": "Rạch Giá", "code": null, "province": null, "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.00861, "lon": 105.0825, "dist_km": 51.9, "detail_id": "50", "detail_src": "temperature_kt", "value": 27.1, "unit": "Độ C", "obs_time": "2026-11-19T04:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "temp", "name": "Châu Đốc", "code": null, "province": null, "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.70194, "lon": 105.12778, "dist_km": 72.9, "detail_id": "44", "detail_src": "temperature_kt", "value": 28.0, "unit": "Độ C", "obs_time": "2026-11-19T01:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "temp", "name": "Phú Quốc", "code": null, "province": null, "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.21667, "lon": 103.9667, "dist_km": 76.5, "detail_id": "422", "detail_src": "temperature_kt", "value": 28.9, "unit": "Độ C", "obs_time": "2026-11-19T04:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wind", "name": "Rạch Giá", "code": null, "province": "Kiên Giang", "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.01667, "lon": 105.0667, "dist_km": 49.9, "detail_id": "40", "detail_src": "Wind", "value": 3.6, "unit": "km/h", "obs_time": "2026-11-19T04:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wind", "name": "Châu Đốc", "code": null, "province": "An Giang", "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.7, "lon": 105.1333, "dist_km": 73.1, "detail_id": "242", "detail_src": "Wind", "value": 0.0, "unit": "km/h", "obs_time": "2026-11-19T01:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wind", "name": "Phú Quốc", "code": null, "province": "Kiên Giang", "river": null, "agency": "KTTV", "source_label": "Trạm Khí tượng – ngành KTTV", "lat": 10.21667, "lon": 103.9667, "dist_km": 76.5, "detail_id": "38", "detail_src": "Wind", "value": 10.8, "unit": "km/h", "obs_time": "2026-11-19T04:00:00+07:00", "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Tri Tôn", "code": "66764", "province": "An Giang", "river": "Kênh Tri Tôn", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.43333, "lon": 105.05, "dist_km": 47.8, "detail_id": "66764", "detail_src": "Water", "value": 0.88, "unit": "m", "obs_time": "2026-11-19T07:00:00+07:00", "series": [["2026-11-18T01:00:00+07:00", 0.77], ["2026-11-18T07:00:00+07:00", 0.96], ["2026-11-18T13:00:00+07:00", 0.91], ["2026-11-18T19:00:00+07:00", 0.76], ["2026-11-19T01:00:00+07:00", 0.64], ["2026-11-19T07:00:00+07:00", 0.88]], "alarm": [2.0, 2.4, 2.8], "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Xuân Tô", "code": null, "province": "An Giang", "river": "Kênh Vĩnh Tế", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.604, "lon": 104.939, "dist_km": 51.2, "detail_id": null, "detail_src": null, "value": null, "unit": null, "obs_time": null, "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Rạch Giá", "code": null, "province": "An Giang", "river": "Túy Loan", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.0, "lon": 105.08334, "dist_km": 52.4, "detail_id": null, "detail_src": null, "value": null, "unit": null, "obs_time": null, "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Xẻo Rô", "code": null, "province": "An Giang", "river": "Cái lớn", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 9.88333, "lon": 105.08472, "dist_km": 60.0, "detail_id": null, "detail_src": null, "value": null, "unit": null, "obs_time": null, "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Tân Hiệp", "code": null, "province": "An Giang", "river": "Kênh Cái Sắn", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.114, "lon": 105.286, "dist_km": 69.1, "detail_id": null, "detail_src": null, "value": null, "unit": null, "obs_time": null, "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Châu Đốc", "code": "66760", "province": "An Giang", "river": "Hậu", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.706, "lon": 105.125, "dist_km": 73.0, "detail_id": "66760", "detail_src": "Water", "value": 1.55, "unit": "m", "obs_time": "2026-11-19T07:00:00+07:00", "series": [["2026-11-18T01:00:00+07:00", 1.68], ["2026-11-18T03:00:00+07:00", 1.85], ["2026-11-18T07:00:00+07:00", 1.53], ["2026-11-18T13:00:00+07:00", 1.32], ["2026-11-18T19:00:00+07:00", 0.9], ["2026-11-19T01:00:00+07:00", 1.5], ["2026-11-19T03:00:00+07:00", 1.9], ["2026-11-19T07:00:00+07:00", 1.55]], "alarm": [3.0, 3.5, 4.0], "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Long Xuyên", "code": "66762", "province": "An Giang", "river": "Hậu", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.378, "lon": 105.45, "dist_km": 87.4, "detail_id": "66762", "detail_src": "Water", "value": 1.33, "unit": "m", "obs_time": "2026-11-19T07:00:00+07:00", "series": [["2026-11-18T01:00:00+07:00", 1.84], ["2026-11-18T07:00:00+07:00", 1.33], ["2026-11-18T13:00:00+07:00", 1.12], ["2026-11-18T19:00:00+07:00", 0.49], ["2026-11-19T01:00:00+07:00", 1.75], ["2026-11-19T02:00:00+07:00", 1.89], ["2026-11-19T07:00:00+07:00", 1.33]], "alarm": [1.9, 2.2, 2.5], "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Tân Châu", "code": "69759", "province": "An Giang", "river": "Tiền", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.8, "lon": 105.2167, "dist_km": 87.5, "detail_id": "69759", "detail_src": "Water", "value": 1.54, "unit": "m", "obs_time": "2026-11-19T07:00:00+07:00", "series": [["2026-11-18T01:00:00+07:00", 1.6], ["2026-11-18T03:00:00+07:00", 1.77], ["2026-11-18T07:00:00+07:00", 1.53], ["2026-11-18T13:00:00+07:00", 1.32], ["2026-11-18T19:00:00+07:00", 0.91], ["2026-11-19T01:00:00+07:00", 1.43], ["2026-11-19T04:00:00+07:00", 1.8], ["2026-11-19T07:00:00+07:00", 1.54]], "alarm": [3.5, 4.0, 4.5], "rain24": null, "rain3d": null, "rain7d": null}, {"kind": "wl", "name": "Chợ Mới", "code": null, "province": "An Giang", "river": "Rạch Ông Chưởng", "agency": "KTTV", "source_label": "Trạm Thủy văn – ngành KTTV", "lat": 10.41604, "lon": 105.5511, "dist_km": 99.1, "detail_id": null, "detail_src": null, "value": null, "unit": null, "obs_time": null, "series": null, "alarm": null, "rain24": null, "rain3d": null, "rain7d": null}], "errors": [], "not_available": ["Độ mặn: VNDMS không có lớp độ mặn công khai (lớp quan trắc lưu vực cần đăng nhập – 401)", "Thủy triều trạm Hà Tiên/Rạch Giá: không có số liệu công khai trên VNDMS tại thời điểm cập nhật"]};/*OFFICIAL_DATA_END*/
+</script>
+<script>
+/* ===== DỮ LIỆU NHÚNG (kiểm chứng nguồn, tra cứu 09/11/2026) ===== */
+const PIN={lat:10.230439,lon:104.665304,name:"Điểm ghim của bạn (gần KDC Kênh Cái Tre – Cầu Lung Lớn 2)"};
+// Vị trí từ OpenStreetMap (Overpass, 09/11/2026). Phần lớn là đoạn đường/cầu qua cống mang tên cống → vị trí gần đúng.
+const GATES=[
+ {n:"Cống Lung Lớn",lat:10.21511,lon:104.69875,src:"OSM way 224944581 / 856575364"},
+ {n:"Cống T5",lat:10.21967,lon:104.70612,src:"OSM way 224944098"},
+ {n:"Cống Bình Giang 1",lat:10.22967,lon:104.72775,src:"OSM way 225277693"},
+ {n:"Cống T6",lat:10.22802,lon:104.75073,src:"OSM way 225278959"},
+ {n:"Cống Bình Giang 2",lat:10.22328,lon:104.77033,src:"OSM way 225277696"},
+ {n:"Cống Vàm Rầy",lat:10.21942,lon:104.78565,src:"OSM way 225279784"},
+ {n:"Đập tràn (weir, chưa có tên)",lat:10.27862,lon:104.64964,src:"OSM node 2331837118"},
+ {n:"Cống Trung Đoàn 2 (QL.N2/ĐT.970)",lat:10.31999,lon:104.84184,src:"OSM way 856197665"}
+];
+const PLACES=[
+ {n:"Trung tâm xã Kiên Lương",lat:10.27815,lon:104.65065,src:"Nominatim/OSM"},
+ {n:"Ba Hòn (tuyến tránh Kiên Lương)",lat:10.24021,lon:104.60996,src:"Nominatim/OSM"},
+ {n:"Hòn Chông",lat:10.16265,lon:104.61434,src:"Nominatim/OSM"},
+ {n:"Ấp Cống Tre",lat:10.28761,lon:104.655,src:"OSM node 11347894144"}
+];
+const SEA={lat:10.208336,lon:104.625015}; // ô lưới thật của Open-Meteo Marine gần điểm ghim
+// Vùng gợi ý: MINH HỌA, không phải bản đồ quy hoạch/thổ nhưỡng đo đạc
+const ZONES=[
+ {n:"Gợi ý: vườn líp + mương (khóm, mãng cầu xiêm gốc bình bát, dừa)",c:[104.6653,10.2304],r:600,col:"#2ecc71"},
+ {n:"Gợi ý: lúa – tôm/cua luân canh (đất trũng gần kênh)",c:[104.6900,10.2200],r:900,col:"#3498db"},
+ {n:"Gợi ý: cây ăn trái đất cao ven chân núi (mít, xoài, ổi) – cần kiểm tra cao trình",c:[104.6400,10.2650],r:700,col:"#f1c40f"}
+];
+// Phân tích đất thực tế: mẫu Hòn Đất (đại diện Tứ giác Long Xuyên), ĐH Cần Thơ – Trạm Khuyến nông Kiên Lương, 23/01/2024
+const SOIL_MEASURED={pH:"3,7 – 4,05",N:"6,42 – 7,9 mg/kg (đạm hữu dụng)",P:"3,25 – 5,46 mg/kg (lân dễ tiêu)",K:"0,26 – 0,32 meq/100g (kali trao đổi)",
+ url:"https://khuyennongangiang.com.vn/kien-luong-tap-huan-phan-tich-danh-gia-dat-va-thanh-phan-nang-suat-lua/"};
+// Ngưỡng mặn (‰ = g/L). Nguồn chính: TS. Trần Thanh Phong – khuyennongvn.gov.vn (2016). Bài gốc ghi "%", hiểu theo ‰.
+const CROPS=[
+ {id:"khom",n:"Khóm (dứa)",emoji:"🍍",sal:"≈1–2‰ (ước lượng; chịu phèn rất tốt)",salV:1.5,flood:"Kém – ngập rễ 2–3 ngày dễ thối gốc, cần líp cao",
+  ref:"Mô hình tôm–khóm–lúa (Gò Quao, Kiên Giang cũ): tôm nuôi dưới mương nước ≈5‰, khóm trồng trên líp – không tưới nước mặn cho khóm.",
+  care:["Lên líp cao 0,5–0,8 m, mương rộng để rửa phèn; trồng đầu mùa mưa (T5–T7).","Bón lót phân chuồng hoai + lân nung chảy; bón thúc NPK chia 3–4 lần, tăng kali khi nuôi trái.","Xử lý ra hoa khi cây 10–12 tháng, tránh ngày mưa to.","Mùa khô: tủ gốc, chỉ tưới khi nước mương < 1‰."]},
+ {id:"na",n:"Mãng cầu (na / mãng cầu xiêm)",emoji:"🍈",sal:"Mãng cầu xiêm ghép gốc bình bát: 6–10‰; na ta: nên < 1‰ (tham khảo)",salV:1,flood:"Gốc bình bát chịu ngập/phèn tốt; na ta chịu ngập kém",
+  ref:"Gốc bình bát là giải pháp phổ biến cho vùng phèn, mặn ĐBSCL.",
+  care:["Ưu tiên cây ghép gốc bình bát cho đất phèn mặn.","Tỉa cành sau thu hoạch; bón hữu cơ + NPK; thụ phấn bổ sung khi ra hoa mùa khô.","Mưa nhiều, ẩm cao → phòng thán thư, rệp sáp; bao trái.","Tưới ít/nhỏ giọt khi nước có mặn để tránh tích muối mặt líp."]},
+ {id:"mit",n:"Mít",emoji:"🟢",sal:"Nên tưới < 0,5‰; tổn hại khi ≈3–4‰ (tham khảo)",salV:0.5,flood:"Rất kém – ngập 1–2 ngày có thể chết cây",
+  ref:"Mít rất nhạy ngập úng; chỉ trồng nơi cao, líp/mô cao, thoát nước tốt.",
+  care:["Trồng trên mô/líp cao, bồi mô hằng năm.","Mùa mưa: khơi rãnh, theo dõi xì mủ, thối trái (Phytophthora).","Bón vôi, hữu cơ đầu mùa mưa; NPK sau thu hoạch và khi nuôi trái.","Mùa khô: tủ gốc, chỉ tưới nước ngọt (< 0,5‰)."]},
+ {id:"dua",n:"Dừa",emoji:"🥥",sal:"≈3–4‰ (nguồn khuyến nông); cây trưởng thành chịu hơn",salV:3.5,flood:"Khá",
+  ref:"Hợp bờ bao, bờ mương; xen khóm/cau.",care:["Trồng trên bờ líp, bón kali + hữu cơ.","Phòng bọ cánh cứng, đuông.","Xen khóm dưới tán khi dừa còn nhỏ."]},
+ {id:"xoai",n:"Xoài",emoji:"🥭",sal:"≈3–4‰; gốc xoài ghép xanh/Châu Hạng Võ ≈6‰",salV:3.5,flood:"Trung bình",
+  ref:"Chọn gốc ghép chịu mặn.",care:["Xử lý ra hoa mùa khô (T11–T1) khi không mưa.","Mưa ẩm: phòng thán thư, bao trái.","Bón kali, canxi khi nuôi trái."]},
+ {id:"chanh",n:"Chanh / cam quýt",emoji:"🍋",sal:"≈2–3‰; ghép gốc cam 3 lá ≈4–6‰",salV:2,flood:"Kém",
+  ref:"Nhạy phèn; cần bón vôi, líp cao.",care:["Bón vôi + hữu cơ nâng pH.","Phòng vàng lá thối rễ mùa mưa.","Tưới nước ngọt, tủ gốc mùa khô."]},
+ {id:"oi",n:"Ổi",emoji:"🍐",sal:"≈1–2‰ (ước lượng tham khảo)",salV:1.5,flood:"Khá",
+  ref:"Dễ trồng, nhanh cho trái.",care:["Tỉa cành, bao trái.","Bón hữu cơ, kali.","Phòng tuyến trùng, thán thư."]}
+];
+const MODELS=[
+ {n:"Lúa – tôm/cua luân canh",d:"Sạ lúa mùa nước ngọt (≈T9) – thu hoạch (≈T12), sau đó cải tạo ruộng thả tôm/cua mùa nước mặn. Phù hợp đất phèn mặn Kiên Lương.",
+  ex:[["Dự án “Phát triển sản xuất lúa cánh đồng lớn trên nền đất nuôi tôm tại xã Hòa Điền” – >140 ha, >55 hộ (Báo Cần Thơ)","https://baocantho.com.vn/thuan-thien-de-lam-giau-a172832.html"],
+      ["Nông dân xã Kiên Lương xuống giống vụ lúa–tôm, diện tích gieo sạ 1.815 ha (TT Khuyến nông An Giang)","https://khuyennongangiang.com.vn/nong-dan-xa-kien-luong-dang-xuong-giong-vu-lua-tom-mo-hinh-san-xuat-ben-vung-giup-tang-hieu-qua-kinh-te/"],
+      ["Trồng lúa kết hợp nuôi tôm, cua trong ruộng phèn – Kiên Giang (Dân Việt)","https://danviet.vn/o-mot-ruong-lua-nong-dan-kien-giang-nuoi-tom-ngon-cua-bu-bat-len-xem-ai-cung-khen-hay-20240427231600993-d1158595.html"]]},
+ {n:"Tôm – khóm – lúa (khóm trên líp, tôm dưới mương)",d:"Líp trồng khóm, mương thả tôm khi nước mặn ≈5‰ (T2–T3), cấy lúa mùa dọc mé líp. 1 ha líp còn ≈0,5 ha mặt nước.",
+  ex:[["Kiên Giang: mô hình canh tác tôm – khóm – lúa (Gò Quao) – Khuyến nông VN","https://khuyennongvn.gov.vn/chuong-trinh-nganh-nong-nghiep/tai-co-cau-nganh-nong-nghiep/kien-giang-mo-hinh-canh-tac-tom-khom-lua-gop-phan-tang-thu-nhap_t114c35n16291"],
+      ["Con tôm “ôm” cây lúa, cây khóm – Tạp chí Thủy sản VN","https://thuysanvietnam.com.vn/hieu-qua-tu-mo-hinh-con-tom-om-cay-lua-cay-khom/"],
+      ["Khóm Cái Bé trồng tốt trên đất phèn Kiên Giang (Dân Việt)","https://danviet.vn/trai-khom-cai-be-loai-qua-ngon-trong-tot-o-dat-kien-giang-ban-trai-gia-cao-dan-giau-len-han-20240218183714295-d1146055.html"]]},
+ {n:"Khóm xen dừa / cau (đa tầng)",d:"Dừa/cau trên bờ, khóm dưới tán – tận dụng đất phèn, giảm bốc hơi.",
+  ex:[["Mô hình xen canh khóm – cau – dừa (Nông nghiệp & Môi trường)","https://nongnghiepmoitruong.vn/tac-cau-san-xuat-sang-tao-lam-chu-tu-nhien-d328935.html"]]},
+ {n:"Mương vườn nuôi cá (VAC)",d:"Mương líp vừa rửa phèn vừa nuôi cá: mùa ngọt nuôi cá rô, cá trê, cá lóc, cá sặc; mùa mặn chuyển tôm càng/tôm sú quảng canh hoặc để trống. Bón vôi mương, giữ pH 6,5–8,5. Vườn – Ao – Chuồng: phân chuồng ủ cho cây, bùn mương bồi líp.",
+  ex:[["Mô hình nông nghiệp sinh thái ba tầng (Nông nghiệp & Môi trường – tham khảo ĐBSCL)","https://nongnghiepmoitruong.vn/video/lot-sang-xuong-nia-mo-hinh-nong-nghiep-sinh-thai-ba-tang-chi-co-thang-tv325542.html"]]},
+ {n:"Lúa chất lượng cao, phát thải thấp",d:"Đề án 1 triệu ha lúa CLC – phát thải thấp đang triển khai tại An Giang (mới).",
+  ex:[["TT Khuyến nông An Giang – tin Đề án 1 triệu ha","https://khuyennongangiang.com.vn/"]]},
+ {n:"Quy hoạch & hạ tầng thủy lợi đang triển khai",d:"Quy hoạch chung Đô thị mới Kiên Lương đến 2050 (lấy ý kiến 11/8/2026) có chức năng “nông nghiệp – nuôi trồng thích ứng”. Cống Ba Hòn & đập tạm Hòa Điền trên kênh Rạch Giá–Hà Tiên giữ ngọt cho nhà máy nước Kiên Lương; hệ thống Cái Lớn – Cái Bé.",
+  ex:[["Quy hoạch chung Đô thị mới Kiên Lương đến 2050 – UBND xã Kiên Lương","https://kienluong.angiang.gov.vn/kien-luong-lay-y-kien-do-an-quy-hoach-chung-do-thi-moi-kien-luong-den-nam-2050"],
+      ["Kiên Giang chủ động ứng phó xâm nhập mặn (cống Ba Hòn, Hà Giang)","https://dantocmiennui.baotintuc.vn/kien-giang-chu-dong-ung-pho-voi-nguy-co-bi-xam-nhap-man-post1327561.html"],
+      ["Bản tin vận hành Cái Lớn – Cái Bé – Xẻo Rô (SIWRR)","http://www.siwrr.org.vn/?gid=540&id=1554"]]}
+];
+const SOURCES=[
+ ["VNDMS – Hệ thống giám sát thiên tai (Cục QLĐĐ & PCTT): mưa, mực nước, nhiệt độ, gió trạm KTTV – SỐ ĐO CHÍNH THỨC","https://vndms.gov.vn"],
+ ["Trung tâm Dự báo KTTV quốc gia – bản tin dự báo chính thức","https://nchmf.gov.vn"],
+ ["Open-Meteo Forecast API – dự báo MÔ HÌNH (không phải cơ quan nhà nước)","https://open-meteo.com/en/docs"],
+ ["Open-Meteo Marine API – mực nước biển MÔ HÌNH","https://open-meteo.com/en/docs/marine-weather-api"],
+ ["OSRM demo router (tuyến đường) – trực tiếp","https://project-osrm.org/"],
+ ["Ảnh vệ tinh Esri World Imagery; địa hình AWS Terrain Tiles","https://registry.opendata.aws/terrain-tiles/"],
+ ["OpenStreetMap (cống, địa danh) qua Overpass/Nominatim, truy vấn 09/11/2026","https://www.openstreetmap.org/#map=13/10.2304/104.6653"],
+ ["ISRIC SoilGrids (thử tải trực tiếp)","https://rest.isric.org/soilgrids/v2.0/docs"],
+ ["Nghị quyết 1654/NQ-UBTVQH15 – thành lập xã Kiên Lương, tỉnh An Giang","https://thuvienphapluat.vn/phap-luat/xa-kien-luong-tinh-an-giang-moi-duoc-sap-nhap-tu-nhung-don-vi-hanh-chinh-nao-theo-nghi-quyet-1654-98680-232508.html"],
+ ["RYNAN: mạng 126 trạm ĐBSCL, dữ liệu trên app RYNAN Mekong (23/10/2025)","https://rynantech.vn/2025/10/23/dong-bo-hieu-qua-trong-chuyen-doi-so-nganh-thuy-loi/"],
+ ["RYNAN: 10 hệ thống đo mặn tại Kiên Giang (Bình Điền tài trợ)","https://thegioihoinhap.vn/nhan-biet-nguon-nuoc-man-ngot-qua-smartphone/"],
+ ["App RYNAN Mekong (iOS; có bản Android)","https://apps.apple.com/us/app/mekong/id1260839043"],
+ ["Dự báo mặn mùa khô 2026–2027, Cái Lớn – Cái Bé (vnmha.mae.gov.vn, 17/09/2026)","https://vnmha.mae.gov.vn/tin-tuc-tai-nguyen-nuoc-va-moi-truong/nguon-nuoc-ve-dbscl-mua-kho-20262027-co-the-o-muc-thap-xam-nhap-man-xuat-hien-tu-cuoi-thang-12-18747.htm"],
+ ["Viện Khoa học Thủy lợi miền Nam – bản tin mặn/vận hành cống","http://www.siwrr.org.vn/?gid=540&id=1554"],
+ ["Ngưỡng chịu mặn cây ăn trái – TS. Trần Thanh Phong (Khuyến nông VN)","https://khuyennongvn.gov.vn/ky-thuat-thuy-san/bien-phap-han-che-tac-hai-cua-man-den-cay-an-trai_t114c104n13754"],
+ ["Khuyến cáo nước tưới cây ăn trái < 0,5 g/L","https://qpt.org.vn/3-cong-thong-tin-xem-ban-do-do-man-thoi-gian-thuc-cho-ba-con-mien-tay-d697.html"],
+ ["Mít có chịu được mặn không? (tham khảo)","https://thegioicaygiong.com/mit-co-the-chiu-duoc-man-khong.htm"],
+ ["Phân tích đất Hòn Đất/Kiên Lương – TT Khuyến nông An Giang (23/01/2024)",SOIL_MEASURED.url]
+];
+const CAL={
+ 1:["Mùa khô: trữ ngọt, tủ gốc, đo mặn trước khi tưới","Xoài: chăm hoa/trái non","Lúa–tôm: thu lúa xong, cải tạo ruộng nuôi tôm"],
+ 2:["Cao điểm mặn: đóng cống ngày triều cường","Thả tôm/cua khi nước mặn ≈5‰","Khóm: tưới tiết kiệm, tủ gốc"],
+ 3:["Mặn cao nhất: không tưới nước kênh","Dặm vôi mương nuôi tôm","Mít/na: tủ gốc, tưới ngọt"],
+ 4:["Mặn cao đến giữa tháng; chuẩn bị mùa mưa","Chuẩn bị vôi, phân chuồng, cây giống","Thu tôm lứa 1"],
+ 5:["Đầu mùa mưa: rửa phèn mương (xả lúc ròng)","Bón vôi lần 1 + hữu cơ","Trồng khóm, mít, mãng cầu, dừa mới"],
+ 6:["Bón thúc NPK khi mưa đều","Khóm: bón thúc","Dặm cây chết, làm cỏ"],
+ 7:["Khơi rãnh thoát nước","Phòng bệnh mùa mưa (thán thư, thối trái)","Gieo mạ lúa mùa (lúa–tôm)"],
+ 8:["Mưa nhiều: theo dõi xì mủ mít","Bón kali nuôi trái","Gia cố bờ líp"],
+ 9:["Sạ/cấy lúa trên nền tôm (rửa mặn ruộng kỹ)","Khóm: xử lý ra hoa khi đủ tuổi","Nuôi cá mương mùa ngọt"],
+ 10:["Cao điểm mưa & triều cường: canh đê bao","Bón vôi lần 2, hữu cơ","Tỉa cành sau thu hoạch"],
+ 11:["Cuối mùa mưa: TRỮ NGỌT ĐẦY MƯƠNG","Xoài: xử lý ra hoa","Kiểm tra cống bọng, đắp bờ chuẩn bị mùa khô"],
+ 12:["Mặn bắt đầu (cuối T12): đo mặn hằng ngày","Thu hoạch lúa mùa","Tủ gốc toàn vườn"]
+};
+</script>
+<script>
+/* ===== TIỆN ÍCH ===== */
+const $=s=>document.querySelector(s);
+const fmt=(v,d=1)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:d});
+const DOW=["CN","T2","T3","T4","T5","T6","T7"];
+const dlab=s=>{const d=new Date(s+"T00:00");return DOW[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)};
+const hav=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+function toast(msg,ms=5000){const d=document.createElement("div");d.textContent=msg;$("#toast").appendChild(d);setTimeout(()=>d.remove(),ms)}
+function notify(title,body){toast("🔔 "+title+": "+body,7000);if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
+ try{if("Notification" in window&&Notification.permission==="granted"){const show=()=>new Notification(title,{body});
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,{body}):show()).catch(show);else show()}}catch(e){}}
+function tag(level,txt){const c={1:"t-grn",2:"t-yel",3:"t-org",4:"t-red"}[level]||"t-gry";return `<span class="tag ${c}">${txt}</span>`}
+const lvl=v=>v>=75?4:v>=50?3:v>=25?2:1;
+const LV=["","Thấp","Trung bình","Cao","Rất cao"],COL=["","#198754","#d4a106","#e67e22","#c0392b"];
+const barH=v=>`<div class="bar"><i style="width:${Math.max(3,Math.min(100,v))}%;background:${COL[lvl(v)]}"></i></div>`;
+async function getJSON(url,ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+function localISO(d){const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
+// Tuổi trăng (ngày) – thiên văn gần đúng; triều cường thường 0–3 ngày sau mùng 1 và rằm âm lịch
+function moonAge(d){const jd=d.getTime()/86400000+2440587.5;let a=(jd-2451550.1)%29.530588853;if(a<0)a+=29.530588853;return a}
+function springTide(d){const a=moonAge(d);const near=x=>{const dd=a-x;return dd>=-1&&dd<=3.5};return near(0)||near(14.77)||a>=28.5}
+function lunarLabel(d){const a=moonAge(d);if(a<1.5||a>28.5)return "≈ mùng 1 (trăng non)";if(Math.abs(a-14.77)<1.5)return "≈ rằm (trăng tròn)";if(Math.abs(a-7.4)<1.5)return "≈ mùng 8 (nước kém)";if(Math.abs(a-22.1)<1.5)return "≈ 23 âm lịch (nước kém)";return ""}
+const month=new Date().getMonth()+1, DRY=(month>=12||month<=4), RAINY=!DRY;
+
+/* ===== TABS ===== */
+const TABS=[["idx","📊 Chỉ số"],["farm","🌾 Vùng trồng"],["diary","📒 Nhật ký"],["cus","🤝 Khách hàng & QR"],["wx","🌦️ Thời tiết & mưa"],["tide","🌊 Triều & cảnh báo"],["sal","🧂 Mặn & cống"],["soil","🟫 Đất"],["crop","🍍 Cây trồng"],["cal","📅 Lịch chăm sóc"],["model","🐟 Mô hình & dự án"],["nav","🧭 Chỉ đường"],["src","📚 Nguồn"]];
+$("#tabs").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+function showTab(id){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+id))}
+$("#tabs").onclick=e=>{if(e.target.dataset.t)showTab(e.target.dataset.t)};
+showTab("idx");
+
+/* ===== BẢN ĐỒ 3D ===== */
+let map,is3D=true,pickMode=false,mapReady=false;
+function mk(cls,emoji,lng,lat,html){if(!map)return;const el=document.createElement("div");el.className="mk "+cls;el.textContent=emoji;const m=new maplibregl.Marker({element:el}).setLngLat([lng,lat]);if(html)m.setPopup(new maplibregl.Popup({offset:14,maxWidth:"260px"}).setHTML(html));m.addTo(map);return m}
+function circlePoly(c,r,n=48){const p=[];for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;p.push([c[0]+r/(111320*Math.cos(c[1]*Math.PI/180))*Math.cos(a),c[1]+r/110540*Math.sin(a)])}return p}
+function goBtn(lat,lon,name){return `<br><button class="btn" style="padding:4px 8px;font-size:12px" onclick="setDest(${lat},${lon},'${name.replace(/'/g,"")}')">🧭 Dẫn đường tới đây</button>`}
+function initMap(){
+ if(typeof maplibregl==="undefined"){$("#map").insertAdjacentHTML("beforeend",'<div class="alert" style="position:absolute;top:40%;left:10px;right:10px;z-index:9">Không tải được thư viện bản đồ (MapLibre). Kiểm tra mạng rồi tải lại trang. Các tab dữ liệu vẫn dùng được.</div>');return}
+ map=new maplibregl.Map({container:"map",center:[PIN.lon,PIN.lat],zoom:13.2,pitch:60,bearing:-20,maxPitch:85,attributionControl:{compact:true},
+  style:{version:8,
+   sources:{
+    sat:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Ảnh vệ tinh © Esri, Maxar, Earthstar Geographics"},
+    lbl:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Nhãn © Esri"},
+    dem:{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],tileSize:256,encoding:"terrarium",maxzoom:14,attribution:"Địa hình: AWS Terrain Tiles"},
+    dem2:{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],tileSize:256,encoding:"terrarium",maxzoom:14}
+   },
+   layers:[{id:"sat",type:"raster",source:"sat"},{id:"lbl",type:"raster",source:"lbl",paint:{"raster-opacity":0.85}},{id:"hill",type:"hillshade",source:"dem2",paint:{"hillshade-exaggeration":0.35}}],
+   terrain:{source:"dem",exaggeration:2.5},
+   sky:{"sky-color":"#88c6ff","horizon-color":"#ffffff","sky-horizon-blend":0.5}
+  }});
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
+ map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+ map.on("load",()=>{
+  map.addSource("zones",{type:"geojson",data:{type:"FeatureCollection",features:ZONES.map(z=>({type:"Feature",properties:{n:z.n,col:z.col},geometry:{type:"Polygon",coordinates:[circlePoly(z.c,z.r)]}}))}});
+  map.addLayer({id:"zones-f",type:"fill",source:"zones",layout:{visibility:"none"},paint:{"fill-color":["get","col"],"fill-opacity":0.25}});
+  map.addLayer({id:"zones-l",type:"line",source:"zones",layout:{visibility:"none"},paint:{"line-color":["get","col"],"line-width":2,"line-dasharray":[2,1]}});
+  map.on("click","zones-f",e=>{if(pickMode)return;new maplibregl.Popup().setLngLat(e.lngLat).setHTML("<b>"+e.features[0].properties.n+"</b><br><span class='ref'>minh họa – chưa khảo sát thực địa</span>").addTo(map)});
+  map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"route-c",type:"line",source:"route",paint:{"line-color":"#fff","line-width":8,"line-opacity":.8}});
+  map.addLayer({id:"route",type:"line",source:"route",paint:{"line-color":"#e67e22","line-width":5}});
+  mk("pin","📌",PIN.lon,PIN.lat,`<b>${PIN.name}</b><br>${PIN.lat}, ${PIN.lon}<br>Xã Kiên Lương, tỉnh An Giang`+goBtn(PIN.lat,PIN.lon,"Điểm ghim"));
+  GATES.forEach(g=>mk("gate","⛩",g.lon,g.lat,`<b>${g.n}</b><br><span class="muted">Vị trí theo OpenStreetMap (${g.src}); gần đúng. Lịch đóng/mở chính thức: hỏi Trạm thủy lợi/UBND xã.</span><br>Cách điểm ghim: ${fmt(hav(PIN.lat,PIN.lon,g.lat,g.lon)/1000,1)} km`+goBtn(g.lat,g.lon,g.n)));
+  PLACES.forEach(p=>mk("place","🏘",p.lon,p.lat,`<b>${p.n}</b><br><span class="muted">${p.src}</span>`+goBtn(p.lat,p.lon,p.n)));
+  addOfficialMarkers();
+  mk("sea","🌊",SEA.lon,SEA.lat,`<b>Ô lưới mô hình Open-Meteo</b><br>Mực nước/triều mô hình lấy tại ô lưới này (không phải trạm đo thực).`);
+  getUS().forEach(s=>mk("user","📟",s.lon,s.lat,`<b>${s.n}</b><br>Độ mặn bạn nhập: <b>${s.sal}‰</b> lúc ${s.t}<br><span class="muted">Nguồn: người dùng nhập</span>`));
+  mapReady=true;
+  setTimeout(()=>document.querySelectorAll('.maplibregl-compact-show').forEach(e=>e.classList.remove('maplibregl-compact-show')),1500);
+ });
+ map.on("error",e=>console.warn("map error",e&&e.error&&e.error.message));
+ map.on("click",e=>{if(!pickMode)return;pickMode=false;$("#bpick").classList.remove("on");const {lng,lat}=e.lngLat;setDest(lat,lng,"Điểm đã chọn ("+lat.toFixed(5)+", "+lng.toFixed(5)+")")});
+}
+$("#b3d").onclick=()=>{if(!map)return;is3D=!is3D;$("#b3d").textContent=is3D?"3D":"2D";$("#b3d").classList.toggle("on",is3D);
+ if(is3D){map.setTerrain({source:"dem",exaggeration:2.5});map.easeTo({pitch:60,duration:800})}else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0,duration:800})}};
+$("#bhome").onclick=()=>map&&map.flyTo({center:[PIN.lon,PIN.lat],zoom:15,pitch:is3D?60:0,bearing:-20});
+$("#bpick").onclick=()=>{pickMode=!pickMode;$("#bpick").classList.toggle("on",pickMode);toast(pickMode?"Chạm lên bản đồ để chọn điểm đến":"Đã tắt chọn điểm")};
+$("#bzone").onclick=()=>{if(!map||!mapReady)return;const on=map.getLayoutProperty("zones-f","visibility")!=="visible";["zones-f","zones-l"].forEach(l=>map.setLayoutProperty(l,"visibility",on?"visible":"none"));$("#bzone").classList.toggle("on",on);if(on)toast("Lớp MINH HỌA – không phải bản đồ thổ nhưỡng/quy hoạch, không phải số đo")};
+let flying=false;
+$("#bfly").onclick=async()=>{
+ if(!map)return; if(flying){flying=false;map.stop();return}
+ if(!is3D)$("#b3d").click();
+ flying=true;$("#bfly").textContent="⏹ Dừng";$("#bfly").classList.add("on");
+ const route=routeCoords&&routeCoords.length>2?routeCoords:null;
+ const stops=route?route.filter((_,i)=>i%Math.max(1,Math.floor(route.length/12))===0).concat([route[route.length-1]]).map(c=>({c,z:16.5,p:72})):
+  [{c:[PIN.lon,PIN.lat],z:15.5,p:65},{c:[GATES[0].lon,GATES[0].lat],z:15.5,p:70},{c:[GATES[2].lon,GATES[2].lat],z:15,p:70},{c:[104.6400,10.2650],z:14.2,p:72},
+   {c:[PLACES[1].lon,PLACES[1].lat],z:14.5,p:75},{c:[PLACES[2].lon,PLACES[2].lat],z:14,p:75},{c:[SEA.lon,SEA.lat],z:13,p:70},{c:[PIN.lon,PIN.lat],z:14.5,p:60}];
+ let b=map.getBearing();
+ for(let i=0;i<stops.length&&flying;i++){
+  const s=stops[i];let nb=b+45;
+  if(route&&i<stops.length-1){const n=stops[i+1].c;nb=Math.atan2((n[0]-s.c[0])*Math.cos(s.c[1]*Math.PI/180),n[1]-s.c[1])*180/Math.PI}
+  map.flyTo({center:s.c,zoom:s.z,pitch:s.p,bearing:nb,duration:route?2500:4500,essential:true});b=nb;
+  await new Promise(r=>{map.once("moveend",r);setTimeout(r,7000)});
+ }
+ if(flying){const t0=performance.now();await new Promise(res=>{function rot(t){if(!flying||t-t0>8000)return res();map.setBearing(map.getBearing()+0.4);requestAnimationFrame(rot)}requestAnimationFrame(rot)})}
+ flying=false;$("#bfly").textContent="✈️ Bay 3D";$("#bfly").classList.remove("on");
+};
+
+/* ===== ĐIỂM ĐO NGƯỜI DÙNG ===== */
+function getUS(){try{return JSON.parse(localStorage.getItem("kl_user_st")||"[]")}catch(e){return[]}}
+function latestUserSal(){const a=getUS().filter(s=>s.sal!=null);return a.length?a[a.length-1]:null}
+
+/* ===== DỮ LIỆU TRỰC TIẾP ===== */
+const D={};
+async function loadAll(){
+ $("#status").textContent="Đang tải…";
+ const wxURL=`https://api.open-meteo.com/v1/forecast?latitude=${PIN.lat}&longitude=${PIN.lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,wind_speed_10m_max&timezone=Asia%2FBangkok&past_days=7&forecast_days=16`;
+ const seaURL=`https://marine-api.open-meteo.com/v1/marine?latitude=${SEA.lat}&longitude=${SEA.lon}&hourly=sea_level_height_msl&timezone=Asia%2FBangkok&past_days=1&forecast_days=8`;
+ const [wx,sea]=await Promise.allSettled([getJSON(wxURL),getJSON(seaURL)]);
+ D.wx=wx.status==="fulfilled"?wx.value:null;D.sea=sea.status==="fulfilled"?sea.value:null;
+ D.wxErr=wx.reason&&wx.reason.message;D.seaErr=sea.reason&&sea.reason.message;
+ await refreshOfficial();
+ computeAll();
+}
+</script>
+<script>
+/* ===== SỐ ĐO CHÍNH THỨC (VNDMS – Cục QLĐĐ & PCTT, trạm ngành KTTV) ===== */
+const MAX_AGE_H=24;
+let OFF=OFFICIAL;
+const KIND_VI={rain:"Lượng mưa",wl:"Mực nước",temp:"Nhiệt độ",wind:"Gió"};
+const p2=n=>String(n).padStart(2,"0");
+function tlab(iso){if(!iso)return "–";const d=new Date(new Date(iso).getTime()+7*36e5); // luôn hiển thị giờ Việt Nam (UTC+7)
+ return p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())+" "+p2(d.getUTCDate())+"/"+p2(d.getUTCMonth()+1)+"/"+d.getUTCFullYear()}
+function ageH(iso){return iso?(Date.now()-new Date(iso).getTime())/36e5:Infinity}
+function fresh(s){return s&&s.value!=null&&s.obs_time&&ageH(s.obs_time)<=MAX_AGE_H&&ageH(s.obs_time)>-2}
+function offList(kind){return OFF&&OFF.stations?OFF.stations.filter(s=>s.kind===kind).sort((a,b)=>a.dist_km-b.dist_km):[]}
+function offNear(kind,pred){return offList(kind).find(s=>fresh(s)&&(!pred||pred(s)))||null}
+function stName(s){return s.name+(s.code?" ("+s.code+")":"")}
+function valTxt(s){if(s.value==null)return "Không có số liệu";
+ if(s.kind==="rain")return `${fmt(s.rain24)} mm/24h · ${fmt(s.rain3d)} mm/3 ngày · ${fmt(s.rain7d)} mm/7 ngày`;
+ if(s.kind==="wl")return fmt(s.value,2)+" m";if(s.kind==="temp")return fmt(s.value)+" °C";return fmt(s.value)+" km/h"}
+function stateTag(s){if(s.value==null)return tag(0,"không có số liệu");if(!fresh(s))return tag(0,"không có dữ liệu hiện tại");return `<span class="live">đo lúc ${tlab(s.obs_time)}</span>`}
+function wlLevel(s){if(!s||!s.alarm||s.value==null)return null;const a=s.alarm;return s.value>=a[2]?3:s.value>=a[1]?2:s.value>=a[0]?1:0}
+function wlTxt(s){const l=wlLevel(s);if(l==null)return "chưa có mức báo động";if(l===0)return `dưới BĐ1 (${fmt(s.alarm[0],2)} m)`;return `<b>≥ BĐ${l}</b> (BĐ1/2/3: ${s.alarm.map(x=>fmt(x,2)).join(" / ")} m)`}
+function stPopup(s){return `<b>${KIND_VI[s.kind]} – trạm ${stName(s)}</b><br>${s.agency||""} · ${s.source_label}${s.river?"<br>Sông/kênh: "+s.river:""}<br><b>${fresh(s)||s.value==null?valTxt(s):"Không có dữ liệu hiện tại"}</b>${s.kind==="wl"&&fresh(s)?"<br>"+wlTxt(s):""}<br>${stateTag(s)}<br><span class="muted">Cách điểm ghim ${fmt(s.dist_km,1)} km · Nguồn: <a href="https://vndms.gov.vn" target="_blank">VNDMS</a> (lấy lúc ${tlab(OFF.fetched_at)})</span>`}
+const offMarkers=[];
+function addOfficialMarkers(){if(!map||!OFF)return;offMarkers.splice(0).forEach(m=>m.remove());
+ const groups={};OFF.stations.forEach(s=>{const k=s.lat+","+s.lon;(groups[k]=groups[k]||[]).push(s)});
+ Object.values(groups).forEach(g=>{const s0=g[0],anyFresh=g.some(fresh),hasWl=g.some(s=>s.kind==="wl"),hasRain=g.some(s=>s.kind==="rain");
+  const m=mk("off"+(anyFresh?"":" stale"),hasWl?"〰":hasRain?"☔":"🌡",s0.lon,s0.lat,g.map(stPopup).join("<hr style='margin:5px 0'>")+goBtn(s0.lat,s0.lon,"Trạm "+s0.name));if(m)offMarkers.push(m)})}
+let offFrom="nhúng trong trang",offCheckedAt=null;
+async function refreshOfficial(){ // đọc official.json (cùng thư mục, cập nhật mỗi giờ bởi GitHub Actions); KHÔNG BAO GIỜ lấy từ bộ nhớ đệm
+ try{const r=await fetch("official.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();offCheckedAt=new Date();
+  if(j&&j.fetched_at&&(!OFF||new Date(j.fetched_at)>=new Date(OFF.fetched_at))){const changed=!OFF||j.fetched_at!==OFF.fetched_at;OFF=j;offFrom="official.json (máy chủ)";if(changed&&mapReady)addOfficialMarkers()}}
+ catch(e){offFrom=navigator.onLine===false?"nhúng trong trang – đang ngoại tuyến":"nhúng trong trang"}}
+function showStations(){if(!map||!OFF)return;const b=new maplibregl.LngLatBounds([PIN.lon,PIN.lat],[PIN.lon,PIN.lat]);OFF.stations.forEach(s=>b.extend([s.lon,s.lat]));map.fitBounds(b,{padding:40,pitch:is3D?45:0,duration:1500});window.scrollTo(0,0)}
+function offSummary(){
+ const O={rain:offNear("rain"),wl:offNear("wl",s=>s.alarm),temp:offNear("temp"),wind:offNear("wind"),fetched:OFF&&OFF.fetched_at};
+ O.snapAge=OFF?ageH(OFF.fetched_at):Infinity;O.wlAll=offList("wl").filter(fresh);O.wlOver=O.wlAll.filter(s=>wlLevel(s)>=1);
+ O.rainAll=offList("rain").filter(fresh);O.rainMax=O.rainAll.reduce((m,s)=>!m||s.rain24>m.rain24?s:m,null);return O}
+function rainLv(mm){return mm==null?0:mm>100?4:mm>50?3:mm>=16?2:1}
+const RAIN_VI=["","Không mưa/mưa nhỏ (<16 mm)","Mưa vừa (16–50 mm)","Mưa to (51–100 mm)","Mưa rất to (>100 mm)"];
+function noData(t){return `<b style="font-size:15px;color:#7f8c8d">${t||"chưa có số đo"}</b>`}
+/* ===== TÍNH TOÁN ===== */
+function computeAll(){
+ const W=D.wx,S=D.sea,now=new Date(),R={};
+ // R = số liệu DỰ BÁO MÔ HÌNH (Open-Meteo) – chỉ dùng trong mục "dự báo", không dùng cho chỉ số/cảnh báo
+ if(W){
+  const dd=W.daily;R.ti=dd.time.indexOf(localISO(now));if(R.ti<0)R.ti=7;
+  const sum=(a,i,j)=>a.slice(Math.max(0,i),j).reduce((x,y)=>x+(y||0),0);
+  R.rain3=sum(dd.precipitation_sum,R.ti,R.ti+3);R.rain7=sum(dd.precipitation_sum,R.ti,R.ti+7);
+  R.rain16=sum(dd.precipitation_sum,R.ti,dd.time.length);R.et7=sum(dd.et0_fao_evapotranspiration,R.ti,R.ti+7);
+  const hi=W.hourly.time.findIndex(t=>new Date(t)>=now);R.hi=hi<0?0:hi;
+  let r24=0,wmax=0;for(let k=R.hi;k<R.hi+24&&k<W.hourly.time.length;k++){r24+=W.hourly.precipitation[k]||0;wmax=Math.max(wmax,W.hourly.wind_speed_10m[k]||0)}
+  R.r24=r24;R.wind24=wmax;R.spray=(r24<1&&wmax<15)?"Thuận lợi":(r24<5&&wmax<20)?"Trung bình":"Không nên";
+ }
+ if(S){
+  const h=S.hourly,v=h.sea_level_height_msl,valid=v.filter(x=>x!=null);
+  R.seaMin=Math.min(...valid);R.seaMax=Math.max(...valid);R.tideDays={};
+  h.time.forEach((t,i)=>{if(v[i]==null)return;const d=t.slice(0,10);const o=R.tideDays[d]||(R.tideDays[d]={max:-9,min:9,tmax:"",tmin:""});if(v[i]>o.max){o.max=v[i];o.tmax=t.slice(11,16)}if(v[i]<o.min){o.min=v[i];o.tmin=t.slice(11,16)}});
+  R.peaks=[];for(let i=1;i<v.length-1;i++){if(v[i]==null||v[i-1]==null||v[i+1]==null)continue;if(v[i]>=v[i-1]&&v[i]>v[i+1])R.peaks.push({t:h.time[i],v:v[i],type:"Đỉnh"});if(v[i]<=v[i-1]&&v[i]<v[i+1])R.peaks.push({t:h.time[i],v:v[i],type:"Chân"})}
+  let ni=h.time.findIndex(t=>new Date(t)>=now);if(ni<0)ni=0;R.seaNow=v[ni];R.rising=v[ni+1]>v[ni];
+  const sorted=[...valid].sort((a,b)=>a-b);R.p85=sorted[Math.floor(sorted.length*.85)];
+ }
+ R.spring=springTide(now);
+ // O = SỐ ĐO CHÍNH THỨC hiện tại (≤24 giờ). Chỉ số & cảnh báo chỉ tính từ O + số đo mặn người dùng nhập.
+ const O=offSummary(),I={};
+ I.rainLv=O.rain?rainLv(O.rain.rain24):null;
+ I.wlLv=O.wl?wlLevel(O.wl):null;
+ const us=latestUserSal();I.us=us&&ageH(us.iso||null)<=MAX_AGE_H?us:null;I.usOld=us&&!I.us?us:null;
+ I.salLv=I.us?(I.us.sal>=2?4:I.us.sal>=1?3:I.us.sal>=0.5?2:1):null;
+ D.R=R;D.O=O;D.I=I;
+ const st=$("#status");const lastObs=[O.rain,O.wl,O.temp,O.wind].filter(Boolean).map(x=>x.obs_time).sort().pop();st.textContent=(lastObs?"✅ Số đo KTTV "+tlab(lastObs).slice(0,11):"⚠️ Không có số đo chính thức hiện tại")+(D.wx?" · dự báo ✓":"");if(offFrom.includes("ngoại tuyến"))st.textContent="📴 "+st.textContent;st.title="Nguồn số đo: "+offFrom+(offCheckedAt?" · kiểm tra lúc "+tlab(offCheckedAt.toISOString()):"");
+ for(const f of [renderIdx,renderWx,renderTide,renderSal,renderSoil,renderCrop,renderCal,checkAlerts]){try{f()}catch(e){console.error(f.name,e)}}
+}
+
+/* ===== CHỈ SỐ (chỉ từ số đo chính thức hiện tại) ===== */
+function renderIdx(){
+ const O=D.O,I=D.I,el=$("#t-idx");let h="";
+ if(!OFF)h+=`<div class="alert">⚠️ Chưa có khối số đo chính thức trong tệp. Chạy <code>python3 update_data.py</code>.</div>`;
+ else if(O.snapAge>MAX_AGE_H)h+=`<div class="alert">⚠️ Số đo chính thức được lấy lúc ${tlab(OFF.fetched_at)} – đã quá ${MAX_AGE_H} giờ nên <b>không có dữ liệu hiện tại</b>. Chạy lại <code>python3 update_data.py</code> để cập nhật.</div>`;
+ const box=(name,lv,big,cm)=>`<div class="kpi"><span>${name}</span>${big}${lv?"<div>"+tag(lv,["","Bình thường","Chú ý","Cao","Rất cao"][lv])+"</div>":""}<div class="muted" style="margin-top:4px">${cm}</div></div>`;
+ h+=`<div class="card"><h3>Chỉ số từ số đo chính thức <span class="live">VNDMS / KTTV</span></h3><div class="grid">`;
+ h+=O.rain?box("Mưa 24 giờ – trạm gần nhất",rainLv(O.rain.rain24),`<b>${fmt(O.rain.rain24)} mm</b>`,`${RAIN_VI[rainLv(O.rain.rain24)]}<br>Trạm ${stName(O.rain)}, ${fmt(O.rain.dist_km,0)} km · 3 ngày ${fmt(O.rain.rain3d)} mm · 7 ngày ${fmt(O.rain.rain7d)} mm<br>đo lúc ${tlab(O.rain.obs_time)}`)
+  :box("Mưa 24 giờ",0,noData("không có dữ liệu hiện tại"),"Không trạm KTTV nào trong bán kính có số đo ≤ 24 giờ");
+ h+=O.wl?box("Mực nước so với báo động",[1,2,3,4][I.wlLv],`<b>${fmt(O.wl.value,2)} m</b>`,`Trạm ${stName(O.wl)} – ${O.wl.river||""}, ${fmt(O.wl.dist_km,0)} km<br>${wlTxt(O.wl)}<br>đo lúc ${tlab(O.wl.obs_time)}`)
+  :box("Mực nước",0,noData("không có dữ liệu hiện tại"),"Trạm Rạch Giá, Xẻo Rô, Xuân Tô: VNDMS ghi “Không có số liệu”");
+ h+=O.temp?box("Nhiệt độ",0,`<b>${fmt(O.temp.value)} °C</b>`,`Trạm KT ${O.temp.name}, ${fmt(O.temp.dist_km,0)} km<br>đo lúc ${tlab(O.temp.obs_time)}`):box("Nhiệt độ",0,noData("không có dữ liệu hiện tại"),"");
+ h+=O.wind?box("Gió",0,`<b>${fmt(O.wind.value)} km/h</b>`,`Trạm KT ${O.wind.name}, ${fmt(O.wind.dist_km,0)} km<br>đo lúc ${tlab(O.wind.obs_time)}`):box("Gió",0,noData("không có dữ liệu hiện tại"),"");
+ h+=I.us?box("Độ mặn nước tưới",I.salLv,`<b>${I.us.sal} ‰</b>`,`<span class="ref">bạn tự nhập</span> ${I.us.n} lúc ${I.us.t}`)
+  :box("Độ mặn",0,noData(),`Không có trạm đo mặn chính thức công khai gần đây.${I.usOld?" Số bạn nhập ("+I.usOld.sal+"‰, "+I.usOld.t+") đã quá 24 giờ.":""} Nhập số đo ở tab 🧂.`);
+ h+=box("Độ ẩm, bốc hơi, nấm bệnh",0,noData(),"VNDMS không công bố độ ẩm trạm – không tính chỉ số");
+ h+=`</div><button class="btn sec" style="margin-top:8px" onclick="showStations()">🗺 Xem các trạm đo trên bản đồ</button><p class="src">Giờ hiển thị là giờ Việt Nam (UTC+7). Ngưỡng mưa 24 giờ theo phân cấp của ngành KTTV (mưa vừa 16–50, to 51–100, rất to >100 mm); mức báo động (BĐ1–3) do VNDMS cung cấp cho từng trạm. Số đo quá ${MAX_AGE_H} giờ bị ẩn. VNDMS được đọc lúc ${OFF?tlab(OFF.fetched_at):"–"} (${offFrom}); ứng dụng tự kiểm tra bản mới mỗi 30 phút${offCheckedAt?", lần gần nhất "+tlab(offCheckedAt.toISOString()):""}.</p></div>`;
+ h+=`<div class="card"><h3>Nhận xét theo số đo</h3>${commentary()}</div><div id="alerts"></div>`;
+ h+=`<div class="card"><h3>Tất cả trạm chính thức trong bán kính ${OFF?OFF.radius_km:"–"} km</h3><div style="overflow-x:auto"><table><tr><th>Trạm</th><th>Loại</th><th>Giá trị</th><th>Thời điểm</th><th>Cách</th></tr>
+ ${OFF?OFF.stations.map(s=>`<tr><td><a href="#" onclick="flyTo(${s.lat},${s.lon});return false">${stName(s)}</a><div class="muted">${s.agency||""}${s.river?" · "+s.river:""}</div></td><td>${KIND_VI[s.kind]}</td><td>${fresh(s)?valTxt(s)+(s.kind==="wl"?"<div class='muted'>"+wlTxt(s)+"</div>":""):"–"}</td><td>${stateTag(s)}</td><td>${fmt(s.dist_km,0)} km</td></tr>`).join(""):""}</table></div>
+ <p class="src">Nguồn: <a href="https://vndms.gov.vn" target="_blank">Hệ thống giám sát thiên tai VNDMS – Cục Quản lý đê điều & PCTT</a> (trạm Khí tượng/Thủy văn của ngành KTTV). Tọa độ trạm theo VNDMS.</p></div>`;
+ h+=D.wx?`<div class="card"><h3>Dự báo mô hình 24 giờ tới <span class="ref">Open-Meteo – không phải số đo chính thức</span></h3><p style="margin:0">Phun thuốc/bón lá: ${tag(R_spray_lv(),D.R.spray)} <span class="muted">(mô hình: mưa ${fmt(D.R.r24)} mm, gió tối đa ${fmt(D.R.wind24,0)} km/h)</span></p></div>`:"";
+ h+=`<div class="card"><h3>Bật thông báo</h3><p class="muted">Nhận cảnh báo khi số đo chính thức vượt ngưỡng và nhắc khi gần tới điểm đến (cần mở trang này).</p><button class="btn" onclick="askNotif()">🔔 Cho phép thông báo</button></div>`;
+ el.innerHTML=h;
+}
+function R_spray_lv(){const s=D.R.spray;return s==="Thuận lợi"?1:s==="Trung bình"?2:4}
+function commentary(){
+ const O=D.O,I=D.I,o=[],ref=[];
+ if(O.rain){const r=O.rain;o.push(`Trạm ${stName(r)} đo <b>${fmt(r.rain24)} mm</b> trong 24 giờ (đến ${tlab(r.obs_time)}), ${fmt(r.rain3d)} mm/3 ngày, ${fmt(r.rain7d)} mm/7 ngày → ${RAIN_VI[rainLv(r.rain24)].toLowerCase()}.`);
+  if(r.rain24>50)o.push("Mưa to theo số đo: hoãn bón phân gốc, khơi rãnh líp, hạ mực nước mương lúc triều ròng.");
+  else if(r.rain7d>=50)o.push("Mưa 7 ngày đáng kể theo số đo: đất líp đủ ẩm, ưu tiên thoát nước, phòng thối rễ/thối trái.");
+  else if(r.rain7d<5)o.push("Gần như không mưa 7 ngày theo số đo: tủ gốc, tưới bổ sung bằng nước ngọt đã trữ (đo mặn trước).");
+  if(O.rainMax&&O.rainMax!==r&&O.rainMax.rain24>r.rain24)o.push(`Lượng mưa 24 giờ lớn nhất trong vùng: ${fmt(O.rainMax.rain24)} mm tại trạm ${stName(O.rainMax)}.`)}
+ else o.push("Không có số đo mưa chính thức trong 24 giờ qua – không đưa ra nhận xét về mưa.");
+ if(O.wl){const s=O.wl,ser=s.series||[];let tr="";if(ser.length>1){const d=ser[ser.length-1][1]-ser[ser.length-2][1];tr=d>0?"đang lên":d<0?"đang xuống":"đi ngang"}
+  o.push(`Mực nước ${s.river||""} tại trạm ${stName(s)}: <b>${fmt(s.value,2)} m</b> (${tlab(s.obs_time)}), ${wlTxt(s)}${tr?", "+tr:""}.`)}
+ else o.push("Không có số đo mực nước chính thức hiện tại gần điểm ghim.");
+ if(O.wlOver.length)o.push("Trạm đang ≥ mức báo động: "+O.wlOver.map(s=>`${s.name} (${s.river}) ${fmt(s.value,2)} m ≥ BĐ${wlLevel(s)}`).join("; ")+". Theo dõi thông báo PCTT của tỉnh.");
+ if(I.us)o.push(`Độ mặn bạn đo ${I.us.sal}‰ → ${I.us.sal<0.5?"tưới được cho cây ăn trái":I.us.sal<1?"chỉ tưới khóm/ổi/dừa, tránh mít":"không tưới cây ăn trái"}.`);
+ else o.push("Độ mặn: <b>chưa có số đo</b> chính thức – đo bằng máy/app trước khi lấy nước kênh.");
+ ref.push("Bản tin dự báo (vnmha.mae.gov.vn, 17/09/2026): mặn vùng Cái Lớn – Cái Bé có thể xuất hiện từ cuối tháng 12/2026, cao nhất T2–T4/2027 → nên trữ ngọt đầy mương trước mùa khô.");
+ return "<ul style='margin:0;padding-left:18px'>"+o.map(x=>"<li>"+x+"</li>").join("")+"</ul><p class='muted' style='margin:6px 0 0'><span class='ref'>tham khảo – không phải số đo</span> "+ref.join(" ")+"</p>";
+}
+function askNotif(){if(!("Notification" in window)){toast("Trình duyệt không hỗ trợ – dùng thông báo trong ứng dụng");return}Notification.requestPermission().then(p=>toast(p==="granted"?"Đã bật thông báo":"Chưa được cấp quyền thông báo"))}
+
+/* ===== THỜI TIẾT ===== */
+const charts={};
+function chart(id,cfg){const c=document.getElementById(id);if(!c)return;if(typeof Chart==="undefined"){c.outerHTML="<p class='muted'>Không tải được Chart.js</p>";return}if(charts[id])charts[id].destroy();charts[id]=new Chart(c,cfg)}
+const WMO={0:"Trời quang",1:"Ít mây",2:"Mây rải rác",3:"Nhiều mây",45:"Sương mù",48:"Sương mù",51:"Mưa phùn",53:"Mưa phùn",55:"Mưa phùn dày",61:"Mưa nhỏ",63:"Mưa vừa",65:"Mưa to",80:"Mưa rào nhẹ",81:"Mưa rào",82:"Mưa rào rất to",95:"Dông",96:"Dông, mưa đá",99:"Dông mạnh"};
+function renderWx(){
+ const el=$("#t-wx"),W=D.wx,R=D.R,O=D.O;let h="";
+ const rs=offList("rain"),tw=offList("temp").concat(offList("wind"));
+ h+=`<div class="card"><h3>Số đo chính thức – mưa <span class="live">VNDMS / KTTV</span></h3><div style="overflow-x:auto"><table><tr><th>Trạm</th><th>24 giờ</th><th>3 ngày</th><th>7 ngày</th><th>Thời điểm</th></tr>
+ ${rs.map(s=>`<tr><td>${stName(s)}<div class="muted">${s.agency==="KT"?"Khí tượng":"Thủy văn"} · ${fmt(s.dist_km,0)} km</div></td>${fresh(s)?`<td><b>${fmt(s.rain24)}</b> mm</td><td>${fmt(s.rain3d)}</td><td>${fmt(s.rain7d)}</td>`:`<td colspan="3" class="muted">không có dữ liệu hiện tại</td>`}<td>${stateTag(s)}</td></tr>`).join("")||"<tr><td colspan=5>Không có trạm</td></tr>"}</table></div>
+ ${rs.filter(fresh).some(s=>s.series)?`<details><summary>Các lần đo trong ngày</summary><table><tr><th>Trạm</th><th>Lần đo (mm)</th></tr>${rs.filter(fresh).map(s=>`<tr><td>${stName(s)}</td><td>${(s.series||[]).map(x=>tlab(x[0]).slice(0,5)+" "+tlab(x[0]).slice(6,11)+": <b>"+fmt(x[1])+"</b>").join("<br>")}</td></tr>`).join("")}</table></details>`:""}
+ <h3 style="margin-top:8px">Nhiệt độ & gió (trạm khí tượng)</h3><table><tr><th>Trạm</th><th>Giá trị</th><th>Thời điểm</th></tr>${tw.map(s=>`<tr><td>${KIND_VI[s.kind]} – ${s.name} <span class="muted">${fmt(s.dist_km,0)} km</span></td><td>${fresh(s)?"<b>"+valTxt(s)+"</b>":"–"}</td><td>${stateTag(s)}</td></tr>`).join("")}</table>
+ <p class="src">Độ ẩm, mây, khả năng mưa: VNDMS không công bố số đo trạm → <b>chưa có số đo</b>. Nguồn: <a href="https://vndms.gov.vn" target="_blank">vndms.gov.vn</a>, lấy lúc ${OFF?tlab(OFF.fetched_at):"–"}.</p></div>`;
+ if(!W){el.innerHTML=h+`<div class="alert o">Không tải được dự báo mô hình Open-Meteo (${D.wxErr||"lỗi mạng"}). <button class="btn" onclick="loadAll()">Thử lại</button></div>`;return}
+ const dd=W.daily;
+ h+=`<div class="card" style="border:2px dashed #d4a106"><h3>Dự báo mô hình Open-Meteo <span class="ref">không phải số đo chính thức</span></h3>
+  <p class="muted" style="margin-top:0">Open-Meteo là mô hình số quốc tế (không phải cơ quan nhà nước), dùng để xem xu hướng các ngày tới. Bản tin dự báo chính thức: <a href="https://nchmf.gov.vn" target="_blank">nchmf.gov.vn</a> (Trung tâm Dự báo KTTV quốc gia). Không dùng để tính chỉ số/cảnh báo.</p>
+  <p class="muted">Mô hình: 7 ngày tới ${fmt(R.rain7)} mm · 16 ngày ${fmt(R.rain16)} mm · bốc thoát hơi 7 ngày ${fmt(R.et7)} mm.</p>
+  <h3>48 giờ tới: nhiệt độ & mưa (mô hình)</h3><canvas id="c48" height="200"></canvas>
+  <h3>Mưa ngày (mô hình)</h3><canvas id="cday" height="220"></canvas>
+  <div style="overflow-x:auto"><table><tr><th>Ngày</th><th>Nhiệt</th><th>Mưa</th><th>Khả năng</th><th>ET0</th></tr>
+  ${dd.time.slice(R.ti,R.ti+16).map((t,k)=>{const i=R.ti+k;return `<tr><td>${dlab(t)}</td><td>${fmt(dd.temperature_2m_min[i],0)}–${fmt(dd.temperature_2m_max[i],0)}°</td><td>${fmt(dd.precipitation_sum[i])} mm</td><td>${dd.precipitation_probability_max[i]??"–"}%</td><td>${fmt(dd.et0_fao_evapotranspiration[i])}</td></tr>`}).join("")}
+  </table></div><p class="src">Open-Meteo Forecast API, ô lưới ${fmt(W.latitude,3)}, ${fmt(W.longitude,3)}. Dự báo sau 7 ngày độ tin cậy thấp.</p></div>`;
+ el.innerHTML=h;
+ const hh=W.hourly,i0=R.hi;
+ chart("c48",{data:{labels:hh.time.slice(i0,i0+48).map(t=>t.slice(8,10)+"/"+t.slice(5,7)+" "+t.slice(11,13)+"h"),datasets:[
+  {type:"line",label:"Nhiệt độ °C (mô hình)",data:hh.temperature_2m.slice(i0,i0+48),borderColor:"#e67e22",yAxisID:"y",pointRadius:0,tension:.3},
+  {type:"bar",label:"Mưa mm (mô hình)",data:hh.precipitation.slice(i0,i0+48),backgroundColor:"#3498db",yAxisID:"y1"}]},
+  options:{interaction:{mode:"index",intersect:false},scales:{x:{ticks:{maxTicksLimit:8}},y:{position:"left"},y1:{position:"right",grid:{drawOnChartArea:false},beginAtZero:true}},plugins:{legend:{labels:{boxWidth:12}}}}});
+ chart("cday",{type:"bar",data:{labels:dd.time.slice(R.ti).map(dlab),datasets:[{label:"Mưa (mm/ngày, mô hình)",data:dd.precipitation_sum.slice(R.ti),backgroundColor:"#2e86de"}]},options:{plugins:{legend:{labels:{boxWidth:12}}},scales:{y:{beginAtZero:true}}}});
+}
+
+/* ===== MỰC NƯỚC / TRIỀU ===== */
+function renderTide(){
+ const el=$("#t-tide"),S=D.sea,R=D.R;let h="";
+ const wl=offList("wl"),wf=wl.filter(s=>fresh(s)&&s.series);
+ h+=`<div class="card"><h3>Mực nước thực đo – trạm thủy văn <span class="live">VNDMS / KTTV</span></h3><div style="overflow-x:auto"><table><tr><th>Trạm</th><th>Mực nước</th><th>So báo động</th><th>Thời điểm</th></tr>
+ ${wl.map(s=>`<tr><td>${s.name}<div class="muted">${s.river||""} · ${fmt(s.dist_km,0)} km</div></td><td>${fresh(s)?"<b>"+fmt(s.value,2)+" m</b>":"–"}</td><td>${fresh(s)?wlTxt(s)+" "+(wlLevel(s)>=1?tag(wlLevel(s)+1,"≥BĐ"+wlLevel(s)):""):"–"}</td><td>${stateTag(s)}</td></tr>`).join("")}</table></div>
+ ${wf.length?'<canvas id="cwl" height="220"></canvas>':""}
+ <p class="src">Các trạm này chịu ảnh hưởng thủy triều nên chuỗi số đo dao động lên/xuống theo triều. Trạm gần Kiên Lương nhất có số liệu: Tri Tôn (Kênh Tri Tôn). Trạm Rạch Giá, Xẻo Rô, Xuân Tô, Tân Hiệp: VNDMS ghi “Không có số liệu”. <b>Không có số đo triều chính thức công khai cho Hà Tiên/Rạch Giá</b> tại thời điểm cập nhật. Nguồn: <a href="https://vndms.gov.vn" target="_blank">vndms.gov.vn</a>.</p></div>`;
+ if(S){
+  h+=`<div class="card" style="border:2px dashed #d4a106"><h3>Mực nước biển ven bờ <span class="ref">mô hình Open-Meteo – không phải số đo</span></h3>
+  <div class="grid"><div class="kpi"><span>Hiện tại (mô hình)</span><b>${fmt(R.seaNow,2)} m</b><span>${R.rising?"⬆️ đang lên":"⬇️ đang xuống"}</span></div>
+  <div class="kpi"><span>Cao nhất 9 ngày</span><b>${fmt(R.seaMax,2)} m</b></div><div class="kpi"><span>Thấp nhất</span><b>${fmt(R.seaMin,2)} m</b></div></div>
+  <canvas id="ctide" height="200"></canvas>
+  <details><summary>Đỉnh / chân triều (mô hình)</summary><table><tr><th>Thời điểm</th><th>Loại</th><th>Mực nước</th></tr>${R.peaks.filter(p=>new Date(p.t)>=new Date(Date.now()-3600e3)).slice(0,16).map(p=>`<tr><td>${dlab(p.t.slice(0,10))} ${p.t.slice(11,16)}</td><td>${p.type==="Đỉnh"?"⬆️ Đỉnh":"⬇️ Chân"}</td><td>${fmt(p.v,2)} m</td></tr>`).join("")}</table></details>
+  <p class="src">Open-Meteo Marine sea_level_height_msl tại ô lưới ${SEA.lat.toFixed(3)}, ${SEA.lon.toFixed(3)} – chỉ để xem giờ triều lên/xuống dự kiến; không dùng để cảnh báo.</p></div>`;
+ }else h+=`<div class="alert o">Không tải được mô hình triều Open-Meteo (${D.seaErr||"lỗi"}).</div>`;
+ const rows=[];for(let k=0;k<30;k++){const d=new Date(Date.now()+k*864e5);const sp=springTide(d),lb=lunarLabel(d);if(sp||lb)rows.push(`<tr><td>${dlab(localISO(d))}</td><td>${lb}</td><td>${sp?tag(3,"Triều cường"):tag(1,"Nước kém")}</td></tr>`)}
+ h+=`<div class="card"><h3>Lịch triều cường 30 ngày <span class="ref">tính thiên văn, không phải số đo</span></h3><table><tr><th>Ngày</th><th>Âm lịch (≈)</th><th>Kỳ triều</th></tr>${rows.join("")}</table></div>
+ <div class="card"><h3>Quy tắc cảnh báo (từ số đo chính thức)</h3><table><tr><th>Điều kiện (số đo ≤ 24 giờ)</th><th>Cảnh báo</th></tr>
+ <tr><td>Mực nước trạm ≥ BĐ3</td><td>${tag(4,"Rất cao")} sẵn sàng sơ tán tài sản, gia cố đê bao khẩn cấp</td></tr>
+ <tr><td>Mực nước trạm ≥ BĐ1/BĐ2</td><td>${tag(3,"Cảnh giác")} kiểm tra đê bao, cống bọng, máy bơm</td></tr>
+ <tr><td>Mưa 24 giờ &gt; 50 mm</td><td>${tag(3,"Mưa to")} khơi rãnh, hạ nước mương lúc ròng</td></tr>
+ <tr><td>Độ mặn bạn đo ≥ 1‰</td><td>${tag(4,"Đóng cống")} không lấy nước tưới</td></tr>
+ <tr><td>Không có số đo ≤ 24 giờ</td><td>${tag(0,"Không có dữ liệu hiện tại")} không đưa ra cảnh báo</td></tr></table></div>`;
+ el.innerHTML=h;
+ if(wf.length){const ts=[...new Set(wf.flatMap(s=>s.series.map(x=>x[0])))].sort();const cols=["#1f6fb2","#c0392b","#27ae60","#8e44ad","#e67e22"];
+  chart("cwl",{type:"line",data:{labels:ts.map(t=>tlab(t).slice(0,11)),datasets:wf.map((s,i)=>({label:s.name+" (m)",data:ts.map(t=>{const x=s.series.find(y=>y[0]===t);return x?x[1]:null}),borderColor:cols[i%5],spanGaps:true,pointRadius:2,tension:.2}))},options:{plugins:{legend:{labels:{boxWidth:12}}},scales:{x:{ticks:{maxTicksLimit:8}}}}})}
+ if(S){const hh=S.hourly;chart("ctide",{type:"line",data:{labels:hh.time.map(t=>t.slice(8,10)+"/"+t.slice(5,7)+" "+t.slice(11,13)+"h"),datasets:[{label:"Mực nước biển (m, mô hình)",data:hh.sea_level_height_msl,borderColor:"#17a2b8",backgroundColor:"rgba(23,162,184,.15)",fill:true,pointRadius:0,tension:.3}]},options:{plugins:{legend:{labels:{boxWidth:12}}},scales:{x:{ticks:{maxTicksLimit:9}}}}})}
+}
+</script>
+<script>
+/* ===== MẶN & CỐNG ===== */
+function gateToday(){ // chỉ dựa trên số đo hiện tại: độ mặn bạn đo + mưa/mực nước chính thức
+ const O=D.O||{},I=D.I||{},us=I.us,r=O.rain,w=O.wl;
+ if(us&&us.sal>=1)return [4,"ĐÓNG cống",`Độ mặn bạn đo ${us.sal}‰ ≥ 1‰ (lúc ${us.t}) – không lấy nước tưới cây ăn trái`];
+ if(w&&wlLevel(w)>=1)return [4,"ĐÓNG ngăn lũ/triều – XẢ lúc ròng",`Mực nước ${w.name} ${fmt(w.value,2)} m ≥ BĐ${wlLevel(w)} (${tlab(w.obs_time)})`];
+ if(r&&r.rain24>50)return [3,"Mở XẢ lúc ròng",`Mưa ${fmt(r.rain24)} mm/24h tại ${r.name} (${tlab(r.obs_time)}) – tiêu úng, hạ nước mương`];
+ if(us&&us.sal>=0.5)return [2,"Chỉ lấy nước cho cây chịu mặn",`Độ mặn bạn đo ${us.sal}‰ – tránh tưới mít, na`];
+ if(us)return [1,"MỞ lấy/trữ nước ngọt",`Độ mặn bạn đo ${us.sal}‰ < 0,5‰ (lúc ${us.t})`];
+ return [0,"Chưa khuyến nghị – cần đo mặn","Chưa có số đo độ mặn chính thức hoặc của bạn trong 24 giờ. Đo nước kênh trước khi mở cống."];
+}
+function gateFc(dayISO,rain,tideMax){ // theo dự báo mô hình – tham khảo
+ const d=new Date(dayISO+"T12:00"),sp=springTide(d),hiT=D.R&&D.R.p85!=null&&tideMax!=null&&tideMax>=D.R.p85;
+ if(rain>=30&&hiT)return [3,"Đóng ngăn triều, xả lúc ròng"];if(rain>=30)return [2,"Chuẩn bị xả lúc ròng"];
+ if(sp||hiT)return [2,"Hạn chế mở lúc đỉnh triều"];return [1,"Có thể lấy nước nếu đo < 0,5‰"]}
+function renderSal(){
+ const el=$("#t-sal"),R=D.R||{},W=D.wx;let rows="";
+ if(W)for(let k=1;k<8;k++){const d=new Date(Date.now()+k*864e5),iso=localISO(d);const i=W.daily.time.indexOf(iso);const rain=i>=0?W.daily.precipitation_sum[i]:0;const td=R.tideDays&&R.tideDays[iso];
+  const [lv,act]=gateFc(iso,rain||0,td?td.max:null);
+  rows+=`<tr><td>${dlab(iso)}${springTide(d)?" 🌕":""}</td><td>${fmt(rain)} mm</td><td>${td?fmt(td.max,2)+" m <span class='muted'>"+td.tmax+"</span>":"–"}</td><td>${tag(lv,act)}</td></tr>`}
+ const us=getUS(),[gl,ga,gw]=gateToday();
+ el.innerHTML=`<div class="card"><h3>Cống vườn/mương hôm nay – theo số đo hiện tại</h3><p style="margin:0">${tag(gl,ga)}</p><p class="muted">${gw}</p>
+  <p class="src">Chỉ dựa trên số đo ≤ 24 giờ: độ mặn (bạn nhập), mưa & mực nước trạm KTTV (VNDMS). Cống công trình (Ba Hòn, Cái Lớn – Cái Bé, kênh Rạch Giá–Hà Tiên…) do đơn vị quản lý vận hành theo thông báo chính thức.</p></div>
+ <div class="card"><h3>Độ mặn – số đo chính thức</h3><p style="margin:0">${noData()}</p><p class="muted">Không có trạm đo mặn của cơ quan nhà nước công bố công khai gần Kiên Lương tại thời điểm cập nhật (lớp quan trắc trên VNDMS cần đăng nhập). Mạng RYNAN (126 trạm ĐBSCL) chỉ xem trong app – không có API/tọa độ công khai.</p></div>
+ <div class="card"><h3>📟 Nhập số đo độ mặn của bạn (ghi đè thủ công)</h3>
+  <p class="muted">Đo bằng máy hoặc xem trạm gần nhất trong app <a href="https://apps.apple.com/us/app/mekong/id1260839043" target="_blank" rel="noopener">RYNAN Mekong</a>, rồi nhập vào đây. Số đo được dùng trong 24 giờ, được ghi rõ là “bạn tự nhập”.</p>
+  <input id="sN" placeholder="Tên trạm/điểm đo" style="width:100%;margin-bottom:5px"><div style="display:flex;gap:5px;flex-wrap:wrap"><input id="sV" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Độ mặn ‰ (g/L)" style="flex:1;min-width:120px">
+  <button class="btn" onclick="addSal(true)">Lưu tại vị trí tôi</button><button class="btn sec" onclick="addSal(false)">Lưu tại điểm ghim</button></div>
+  ${us.length?`<table style="margin-top:6px"><tr><th>Điểm</th><th>‰</th><th>Lúc</th></tr>${us.slice(-6).reverse().map(s=>`<tr><td>${s.n}</td><td>${s.sal}</td><td>${s.t}${ageH(s.iso||null)>MAX_AGE_H?" "+tag(0,"quá 24 giờ"):""}</td></tr>`).join("")}</table><button class="btn red" onclick="localStorage.removeItem('kl_user_st');location.reload()">Xóa số đo</button>`:"<p class='muted'>Chưa có số đo.</p>"}</div>
+ ${W?`<div class="card" style="border:2px dashed #d4a106"><h3>7 ngày tới <span class="ref">theo dự báo mô hình – tham khảo</span></h3><div style="overflow-x:auto"><table><tr><th>Ngày</th><th>Mưa (mô hình)</th><th>Đỉnh triều (mô hình)</th><th>Gợi ý</th></tr>${rows}</table></div><p class="src">Open-Meteo (không phải cơ quan nhà nước). 🌕 = kỳ triều cường theo tuổi trăng. Luôn đo mặn trước khi mở cống.</p></div>`:""}
+ <div class="card"><h3>Ngưỡng độ mặn nước tưới</h3><table><tr><th>Mức (‰)</th><th>Ý nghĩa</th></tr>
+  <tr><td>&lt; 0,5</td><td>${tag(1,"An toàn")} tưới mọi cây ăn trái</td></tr>
+  <tr><td>0,5 – 1</td><td>${tag(2,"Thận trọng")} không tưới cây nhạy (mít); khóm, ổi tưới ít</td></tr>
+  <tr><td>1 – 2</td><td>${tag(3,"Hạn chế")} chỉ cây chịu khá; tưới ít, tủ gốc</td></tr>
+  <tr><td>2 – 4</td><td>${tag(4,"Không tưới")} trừ dừa/xoài trưởng thành, mãng cầu xiêm gốc bình bát</td></tr>
+  <tr><td>≥ 4</td><td>${tag(4,"Nước lợ")} dùng cho tôm/cua (≈5‰ trở lên)</td></tr></table>
+  <table style="margin-top:6px"><tr><th>Cây</th><th>Ngưỡng chịu mặn (tham khảo)</th></tr>${CROPS.map(c=>`<tr><td>${c.emoji} ${c.n}</td><td>${c.sal}</td></tr>`).join("")}</table>
+  <p class="src">Nguồn: <a href="https://khuyennongvn.gov.vn/ky-thuat-thuy-san/bien-phap-han-che-tac-hai-cua-man-den-cay-an-trai_t114c104n13754" target="_blank">Khuyến nông VN – TS. Trần Thanh Phong</a>; <a href="https://qpt.org.vn/3-cong-thong-tin-xem-ban-do-do-man-thoi-gian-thuc-cho-ba-con-mien-tay-d697.html" target="_blank">khuyến cáo &lt;0,5 g/L</a>. Ngưỡng khóm, ổi, na ta là ước lượng tham khảo.</p></div>
+ <div class="card"><h3>Bản tin dự báo mặn 2026–2027 <span class="ref">văn bản dự báo – không phải số đo</span></h3>
+  <ul style="padding-left:18px;margin:0"><li>Hệ thống Cái Lớn – Cái Bé: mặn có thể xuất hiện từ <b>cuối tháng 12/2026</b>, cao trong <b>T2–T4/2027</b>; ranh 4 g/L vào sâu 55–58 km, 1 g/L 63–65 km.</li>
+  <li>Cống Ba Hòn + đập tạm trên kênh Rạch Giá – Hà Tiên vận hành ngăn mặn, giữ ngọt cho nhà máy nước Kiên Lương.</li></ul>
+  <p class="src"><a href="https://vnmha.mae.gov.vn/tin-tuc-tai-nguyen-nuoc-va-moi-truong/nguon-nuoc-ve-dbscl-mua-kho-20262027-co-the-o-muc-thap-xam-nhap-man-xuat-hien-tu-cuoi-thang-12-18747.htm" target="_blank">vnmha.mae.gov.vn 17/09/2026</a> · <a href="https://dantocmiennui.baotintuc.vn/kien-giang-chu-dong-ung-pho-voi-nguy-co-bi-xam-nhap-man-post1327561.html" target="_blank">Báo Tin tức</a></p></div>
+ <div class="card"><h3>Cống gần điểm ghim <span class="ref">vị trí OpenStreetMap</span></h3><table><tr><th>Cống</th><th>Cách</th><th></th></tr>
+  ${GATES.map(g=>({...g,d:hav(PIN.lat,PIN.lon,g.lat,g.lon)})).sort((a,b)=>a.d-b.d).map(g=>`<tr><td>${g.n}</td><td>${fmt(g.d/1000,1)} km</td><td><button class="btn sec" style="padding:3px 7px;font-size:12px" onclick="flyTo(${g.lat},${g.lon})">Xem</button></td></tr>`).join("")}</table>
+  <p class="src">Lịch đóng/mở thực tế từng cống không được công bố trực tuyến – liên hệ Trạm thủy lợi / UBND xã Kiên Lương.</p></div>`;
+}
+function addSal(atMe){const v=parseFloat($("#sV").value);if(isNaN(v)||v<0){toast("Nhập độ mặn (‰)");return}const name=$("#sN").value||"Điểm đo";
+ const save=(lat,lon)=>{const a=getUS();a.push({n:name,sal:v,lat,lon,t:new Date().toLocaleString("vi-VN"),iso:new Date().toISOString()});localStorage.setItem("kl_user_st",JSON.stringify(a));mk("user","📟",lon,lat,`<b>${name}</b><br>${v}‰`);computeAll();showTab("sal");toast("Đã lưu số đo "+v+"‰")};
+ if(atMe&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>save(p.coords.latitude,p.coords.longitude),()=>{toast("Không lấy được vị trí – lưu tại điểm ghim");save(PIN.lat,PIN.lon)},{enableHighAccuracy:true,timeout:10000});else save(PIN.lat,PIN.lon)}
+function flyTo(lat,lon){if(map)map.flyTo({center:[lon,lat],zoom:16,pitch:is3D?65:0});window.scrollTo(0,0)}
+
+/* ===== ĐẤT ===== */
+function renderSoil(){
+ const el=$("#t-soil");if(el.dataset.done)return;el.dataset.done=1;
+ el.innerHTML=`<div class="card"><h3>Đặc điểm đất vùng Kiên Lương</h3><p style="margin:0">Chủ yếu <b>đất phèn</b> (vùng Tứ giác Long Xuyên) và <b>đất phèn nhiễm mặn</b> gần biển, xen núi đá vôi (Ba Hòn, Hòn Chông). Rất chua, độc nhôm/sắt, nghèo lân dễ tiêu.</p></div>
+ <div class="card"><h3>Bảng dinh dưỡng đất</h3><p class="muted" style="margin-top:0">Không có trạm/cơ quan nào công bố số đo dinh dưỡng đất trực tuyến theo thời gian thực. Số dưới đây là kết quả một đợt phân tích năm 2024 gần vùng, chỉ để tham khảo.</p><div style="overflow-x:auto"><table><tr><th>Chỉ tiêu</th><th>Mẫu phân tích 01/2024 (đất lúa Hòn Đất) <span class="ref">tài liệu tham khảo – không phải số đo hiện tại tại vườn</span></th><th>Mức thích hợp cây ăn trái <span class="ref">tham khảo</span></th><th>Đánh giá</th></tr>
+ <tr><td>pH</td><td>${SOIL_MEASURED.pH}</td><td>5,5 – 6,5 (khóm chịu 4,5–5,5)</td><td>${tag(4,"Rất chua")}</td></tr>
+ <tr><td>Đạm (N)</td><td>${SOIL_MEASURED.N}</td><td>cao hơn nhiều</td><td>${tag(4,"Rất thấp")}</td></tr>
+ <tr><td>Lân (P)</td><td>${SOIL_MEASURED.P}</td><td>&gt; 10–15 mg/kg</td><td>${tag(4,"Rất thấp")}</td></tr>
+ <tr><td>Kali (K)</td><td>${SOIL_MEASURED.K}</td><td>&gt; 0,3–0,5 meq/100g</td><td>${tag(3,"Thấp")}</td></tr>
+ <tr><td>Chất hữu cơ</td><td>Chưa có số đo tại chỗ</td><td>&gt; 2–3%</td><td>${tag(0,"Cần đo")}</td></tr>
+ <tr><td>Mặn đất (EC)</td><td>Chưa có số đo tại chỗ</td><td>&lt; 2 dS/m</td><td>${tag(0,"Cần đo")}</td></tr></table></div>
+ <p class="src">Số đo: <a href="${SOIL_MEASURED.url}" target="_blank">ĐH Cần Thơ – Trạm Khuyến nông Kiên Lương (23/01/2024)</a>, đất lúa. Nên lấy mẫu đất vườn của bạn (0–20 cm và 20–40 cm) gửi phân tích.</p>
+ <div id="sg" class="muted">Đang thử tải dữ liệu mô hình SoilGrids (ISRIC)…</div></div>
+ <div class="card"><h3>Cải tạo đất phèn – mặn</h3><ol style="padding-left:18px;margin:0">
+ <li><b>Lên líp – đào mương</b>: líp rộng 4–6 m, cao 0,5–0,8 m; mương sâu 1–1,5 m để rửa phèn, trữ ngọt, nuôi cá. Không đưa tầng sinh phèn (đất xám xanh, mùi hôi) lên mặt líp.</li>
+ <li><b>Bón vôi</b>: vôi nông nghiệp/dolomite chia 2 lần (đầu & cuối mùa mưa), bón trước phân 10–15 ngày.</li>
+ <li><b>Lân nung chảy</b> thay supe lân trên đất chua.</li>
+ <li><b>Hữu cơ</b>: phân chuồng hoai, phân hữu cơ vi sinh, bùn mương, tủ rơm.</li>
+ <li><b>Rửa phèn</b> đầu mùa mưa (T5–T6): xả nước mương nhiều lần lúc triều ròng; giữ đất ẩm, không để khô nứt.</li>
+ <li><b>Thạch cao (CaSO₄)</b> nơi nhiễm mặn để đẩy Na⁺.</li></ol>
+ <p class="src">Kỹ thuật tổng hợp khuyến nông ĐBSCL – <span class="ref">tham khảo</span>; liều lượng theo kết quả phân tích đất. Khuyến cáo phối hợp phân hữu cơ + cải thiện pH theo TT Khuyến nông An Giang.</p></div>`;
+ (async()=>{try{const j=await getJSON(`https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${PIN.lon}&lat=${PIN.lat}&property=phh2o&property=soc&property=nitrogen&property=clay&property=cec&depth=0-5cm&depth=15-30cm&value=mean`,12000);
+  const rows=j.properties.layers.map(l=>`<tr><td>${l.name}</td>${l.depths.map(d=>`<td>${d.values.mean==null?"–":fmt(d.values.mean/l.unit_measure.d_factor,2)} ${l.unit_measure.target_units}</td>`).join("")}</tr>`).join("");
+  $("#sg").innerHTML=`<b>SoilGrids 250 m (mô hình toàn cầu, không phải mẫu đo)</b> <span class="live">trực tiếp</span><table><tr><th>Chỉ tiêu</th><th>0–5 cm</th><th>15–30 cm</th></tr>${rows}</table>`}
+  catch(e){$("#sg").innerHTML="Không tải được SoilGrids (máy chủ ISRIC thường chậm/quá tải) – dùng số đo nhúng ở trên."}})();
+}
+
+/* ===== CÂY TRỒNG ===== */
+function renderCrop(){
+ const O=D.O||{},I=D.I||{},R=D.R||{},us=I.us,now=[],fc=[];
+ if(O.rain){if(O.rain.rain24>50)now.push(`Mưa to theo số đo (${fmt(O.rain.rain24)} mm/24h, ${O.rain.name}): hoãn bón phân gốc, khơi rãnh líp, chằng chống mít, dừa.`);
+  else if(O.rain.rain7d>=50)now.push(`Mưa 7 ngày ${fmt(O.rain.rain7d)} mm (trạm ${O.rain.name}): đất đủ ẩm – ngưng tưới, phòng thối rễ, thán thư (na, xoài), xì mủ (mít), thối nõn (khóm).`);
+  else if(O.rain.rain7d<5)now.push(`Gần như không mưa 7 ngày (trạm ${O.rain.name}): tủ gốc, tưới nước ngọt sáng sớm/chiều mát.`)
+  else now.push(`Mưa đo được: ${fmt(O.rain.rain24)} mm/24h, ${fmt(O.rain.rain7d)} mm/7 ngày (trạm ${O.rain.name}, ${tlab(O.rain.obs_time)}): giữ ẩm líp vừa phải, khơi rãnh thoát nước, kiểm tra nấm bệnh sau mưa.`)}
+ else now.push("Không có số đo mưa chính thức hiện tại.");
+ if(O.wl&&wlLevel(O.wl)>=1)now.push(`Mực nước ${O.wl.name} ≥ BĐ${wlLevel(O.wl)}: kiểm tra bờ bao, kê cao phân bón, vật tư.`);
+ if(us)now.push(`Độ mặn bạn đo ${us.sal}‰ → cây có thể tưới: ${CROPS.filter(c=>c.salV>=us.sal*1.2).map(c=>c.n).join(", ")||"không – chỉ dùng nước ngọt đã trữ"}.`);else now.push("Độ mặn: chưa có số đo – đo trước khi tưới bằng nước kênh.");
+ if(D.wx){if(R.spray==="Thuận lợi")fc.push("24 giờ tới khô, gió nhẹ – có thể phun bón lá/thuốc BVTV.");if(R.rain7>=60)fc.push(`Mô hình dự báo mưa ${fmt(R.rain7)} mm/7 ngày – chuẩn bị thoát nước.`)}
+ $("#t-crop").innerHTML=`<div class="card"><h3>Việc nên làm theo số đo hiện tại <span class="live">VNDMS / KTTV</span></h3><ul style='padding-left:18px;margin:0'>${now.map(x=>"<li>"+x+"</li>").join("")}</ul>${fc.length?`<p class="muted" style="margin:6px 0 0"><span class="ref">dự báo mô hình Open-Meteo</span> ${fc.join(" ")}</p>`:""}</div>`+
+ CROPS.map(c=>`<div class="card crop"><h3>${c.emoji} ${c.n}</h3><div class="muted">🧂 Chịu mặn: ${c.sal}<br>💧 Chịu ngập: ${c.flood}</div><p style="margin:5px 0">${c.ref}</p><details><summary>Cách chăm sóc</summary><ul style="padding-left:18px">${c.care.map(x=>"<li>"+x+"</li>").join("")}</ul></details></div>`).join("")+
+ `<p class="src">Kỹ thuật tổng hợp từ khuyến nông ĐBSCL – <span class="ref">tham khảo</span>.</p>`;
+}
+
+/* ===== LỊCH ===== */
+function renderCal(){
+ const W=D.wx;let week="";D.week=[];
+ for(let k=0;k<7;k++){const d=new Date(Date.now()+k*864e5),iso=localISO(d);const i=W?W.daily.time.indexOf(iso):-1;const rain=i>=0?W.daily.precipitation_sum[i]:null;const nextRain=i>=0?(W.daily.precipitation_sum[i+1]||0):0;const t=[];
+  if(rain!=null){
+   if(rain>=20||nextRain>=20)t.push("⛔ Hoãn bón phân gốc (mưa "+fmt(Math.max(rain,nextRain))+" mm)");else if(rain<5&&k%3===0)t.push("✅ Bón phân / bón vôi (không mưa to)");
+   if(rain<2)t.push("💧 Kiểm tra ẩm líp, tưới nếu cần (nước < 0,5‰)");
+   if(rain<1&&W.daily.wind_speed_10m_max[i]<18)t.push("🧴 Phun phòng bệnh/bón lá được");
+   if(rain>=30)t.push("🚧 Khơi rãnh, hạ nước mương")}
+  if(springTide(d))t.push("🌕 Triều cường: đóng cống, canh bờ");
+  if(k===0||k===3)t.push("🔍 Thăm vườn: sâu bệnh, rệp sáp; đo pH/mặn mương");
+  D.week.push({iso,txt:t.join("; ")||"Chăm sóc thường lệ"});
+  week+=`<tr><td>${dlab(iso)}</td><td>${rain==null?"–":fmt(rain)+" mm"}</td><td>${t.join("<br>")||"Chăm sóc thường lệ"}</td></tr>`}
+ $("#t-cal").innerHTML=`<div class="card"><h3>Lịch 7 ngày tới <span class="ref">điều chỉnh theo dự báo mô hình Open-Meteo – không phải số đo</span></h3><div style="overflow-x:auto"><table><tr><th>Ngày</th><th>Mưa (mô hình)</th><th>Việc làm</th></tr>${week}</table></div>
+ <button class="btn" onclick="downloadICS()">📥 Tải lịch 7 ngày (.ics) vào lịch điện thoại</button></div>
+ <div class="card"><h3>Lịch năm – đất & cây</h3><div style="overflow-x:auto"><table><tr><th>Tháng</th><th>Việc chính</th></tr>${Object.keys(CAL).map(k=>`<tr style="${+k===month?"background:#fff7d6":""}"><td><b>T${k}</b>${+k===month?" ◀":""}</td><td>${CAL[k].join("; ")}</td></tr>`).join("")}</table></div>
+ <p class="src">Khung lịch <span class="ref">tham khảo</span> cho vùng phèn mặn ven biển Tây (mùa mưa ≈T5–T11, mùa khô ≈T12–T4); lịch lúa–tôm theo Báo Cần Thơ (sạ ≈T9, thu ≈T12). Điều chỉnh theo lịch thời vụ của xã.</p></div>`;
+}
+function downloadICS(){let s="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//KienLuongMap//VI\r\n";const st=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ (D.week||[]).forEach((w,k)=>{const d=w.iso.replace(/-/g,"");s+=`BEGIN:VEVENT\r\nUID:kl${d}${k}@kienluong-map\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${d}\r\nSUMMARY:Chăm vườn Kiên Lương\r\nDESCRIPTION:${w.txt.replace(/[,;]/g,m=>"\\"+m)}\r\nEND:VEVENT\r\n`});
+ s+="END:VCALENDAR";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/calendar"}));a.download="lich-cham-vuon.ics";document.body.appendChild(a);a.click();a.remove()}
+
+/* ===== MÔ HÌNH ===== */
+$("#t-model").innerHTML=MODELS.map(m=>`<div class="card"><h3>${m.n}</h3><p style="margin:0 0 5px">${m.d}</p><ul style="padding-left:18px;margin:0">${m.ex.map(e=>`<li><a href="${e[1]}" target="_blank" rel="noopener">${e[0]}</a></li>`).join("")}</ul></div>`).join("")+
+ `<div class="card"><h3>Gợi ý nuôi cá/tôm theo mùa nước</h3><table><tr><th>Mùa</th><th>Nước mương</th><th>Đối tượng nuôi</th></tr>
+ <tr><td>≈T6–T12 (ngọt)</td><td>&lt; 2‰</td><td>Cá rô đồng, cá trê, cá lóc, cá sặc rằn, tôm càng xanh</td></tr>
+ <tr><td>≈T1–T5 (lợ/mặn)</td><td>≥ 5‰</td><td>Tôm sú/tôm thẻ quảng canh, cua biển</td></tr></table>
+ <p class="src">Định hướng chung – <span class="ref">tham khảo</span>; mức ≈5‰ cho tôm theo mô hình tôm–khóm–lúa (Khuyến nông VN).</p></div>`;
+</script>
+<script>
+/* ===================== SỔ VƯỜN: VÙNG TRỒNG – NHẬT KÝ – KHÁCH HÀNG – QR ===================== */
+/* Dữ liệu lưu TRÊN MÁY (IndexedDB). Sao lưu/khôi phục bằng tệp JSON; xuất CSV mở bằng Excel. */
+const F={R:new Map(),ready:false,drawPts:null,editPlot:null};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nowLocal=()=>{const d=new Date(Date.now()+7*36e5);return d.toISOString().slice(0,16)}; // giờ VN cho input datetime-local
+const vnDate=iso=>{if(!iso)return "–";const s=String(iso);if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)||/^\d{4}-\d{2}-\d{2}$/.test(s)){const [d,t]=s.split("T");const [y,m,dd]=d.split("-");return (t?t+" ":"")+dd+"/"+m+"/"+y}return tlab(s)};
+const money=v=>v==null||isNaN(v)?"–":Math.round(v).toLocaleString("vi-VN")+" đ";
+const DB={db:null,
+ open(){return new Promise((res,rej)=>{if(!("indexedDB" in window))return rej(new Error("Trình duyệt không hỗ trợ IndexedDB"));const r=indexedDB.open("kl_farm",1);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("rec"))d.createObjectStore("rec",{keyPath:"id"});if(!d.objectStoreNames.contains("photo"))d.createObjectStore("photo",{keyPath:"id"})};
+  r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+ st(s,m){return this.db.transaction(s,m).objectStore(s)},
+ req(q){return new Promise((res,rej)=>{q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+ all(s){return this.req(this.st(s,"readonly").getAll())},get(s,id){return this.req(this.st(s,"readonly").get(id))},
+ put(s,v){return this.req(this.st(s,"readwrite").put(v))},del(s,id){return this.req(this.st(s,"readwrite").delete(id))},clear(s){return this.req(this.st(s,"readwrite").clear())}};
+async function fSave(r){r.updated=new Date().toISOString();if(!r.created)r.created=r.updated;F.R.set(r.id,r);await DB.put("rec",r);return r}
+async function fDel(id){const r=F.R.get(id);F.R.delete(id);await DB.del("rec",id);if(r&&r.photos)for(const p of r.photos)await DB.del("photo",p)}
+const fl=(t,f)=>[...F.R.values()].filter(r=>r.t===t&&(!f||f(r)));
+const fget=id=>F.R.get(id);
+const SETTINGS_KEY="kl_settings";
+function fSet(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}")}catch(e){return{}}}
+function fSetSave(o){localStorage.setItem(SETTINGS_KEY,JSON.stringify({...fSet(),...o}))}
+const PUBLIC_BASE="https://linhdangdl.github.io/kienluong-bando-trongtrot/"; // địa chỉ công khai cố định dùng cho mã QR
+function baseURL(){const s=fSet().base;if(s)return s;return PUBLIC_BASE}
+
+/* ----- Chuỗi khép kín ----- */
+const STEPS=[["land","🚜","Chuẩn bị đất"],["plant","🌱","Gieo trồng / trồng mới"],["fert","🧪","Bón phân"],["spray","🧴","Phun thuốc BVTV"],["water","💧","Tưới nước"],["care","✂️","Chăm sóc khác (tỉa, làm cỏ, bao trái…)"],["pest","🐛","Kiểm tra sâu bệnh"],["harvest","🧺","Thu hoạch (tạo lô)"],["prep","🧼","Sơ chế"],["pack","📦","Đóng gói"],["sell","🤝","Bán cho khách hàng"]];
+const STEP=Object.fromEntries(STEPS.map(s=>[s[0],s]));
+const LOOP=["land","plant","fert","spray","water","harvest","prep","pack","sell"];
+const CTYPES=["Thương lái","Hợp tác xã","Công ty","Doanh nghiệp xuất khẩu","Bán lẻ / người tiêu dùng","Khác"];
+const STANDARDS=["VietGAP","GlobalG.A.P","PGS","Hữu cơ (TCVN 11041)","Giấy chứng nhận cơ sở đủ điều kiện ATTP","Cam kết sản xuất nông sản an toàn","Chưa áp dụng"];
+
+/* ----- Ảnh chụp: thu nhỏ trước khi lưu ----- */
+function readPhoto(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.72))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+
+/* ----- Ảnh chụp số đo chính thức tại thời điểm ghi ----- */
+function officialSnap(){try{if(!OFF||!D.O)return null;const O=D.O,o={f:OFF.fetched_at,src:"VNDMS"};
+ if(O.rain)o.r=[O.rain.name,O.rain.rain24,O.rain.obs_time];if(O.wl)o.w=[O.wl.name,O.wl.value,O.wl.obs_time,wlLevel(O.wl)];if(O.temp)o.t=[O.temp.name,O.temp.value,O.temp.obs_time];
+ return (o.r||o.w||o.t)?o:null}catch(e){return null}}
+function snapTxt(s){if(!s)return "<span class='muted'>Không có số đo chính thức hiện tại lúc ghi</span>";const a=[];
+ if(s.r)a.push(`Mưa ${fmt(s.r[1])} mm/24h (${esc(s.r[0])}, ${tlab(s.r[2])})`);if(s.w)a.push(`Mực nước ${fmt(s.w[1],2)} m (${esc(s.w[0])}, ${tlab(s.w[2])})`);if(s.t)a.push(`${fmt(s.t[1])}°C (${esc(s.t[0])})`);
+ return `<span class="live">VNDMS</span> ${a.join(" · ")}`}
+
+/* ----- Diện tích đa giác (m²) ----- */
+function polyArea(pts){if(!pts||pts.length<3)return 0;const lat0=pts.reduce((a,p)=>a+p[1],0)/pts.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;let s=0;
+ for(let i=0;i<pts.length;i++){const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length];s+=(x1*kx)*(y2*ky)-(x2*kx)*(y1*ky)}return Math.abs(s/2)}
+const centroid=pts=>pts&&pts.length?[pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length]:null;
+const areaTxt=m2=>m2?`${fmt(m2/10000,3)} ha (${Math.round(m2).toLocaleString("vi-VN")} m²)`:"chưa vẽ";
+
+/* ----- Hộp thoại ----- */
+function fModal(title,html,onOK,okText="Lưu"){let m=$("#fm");if(!m){m=document.createElement("div");m.id="fm";document.body.appendChild(m)}
+ m.innerHTML=`<div class="fmbox"><div class="fmhead"><b>${title}</b><a href="#" onclick="fClose();return false">✖</a></div><div class="fmbody">${html}</div>${onOK?`<div class="fmfoot"><button class="btn sec" onclick="fClose()">Huỷ</button><button class="btn" id="fmok">${okText}</button></div>`:""}</div>`;
+ m.style.display="flex";if(onOK)$("#fmok").onclick=async()=>{try{if(await onOK()!==false)fClose()}catch(e){console.error(e);toast("Lỗi: "+e.message)}}}
+function fClose(){const m=$("#fm");if(m){m.style.display="none";m.innerHTML=""}}
+const fv=id=>{const e=document.getElementById(id);return e?(e.type==="checkbox"?e.checked:e.value.trim()):""};
+const inp=(id,label,val="",type="text",extra="")=>`<label class="fl">${label}<input id="${id}" type="${type}" value="${esc(val)}" ${extra}></label>`;
+const sel=(id,label,opts,val)=>`<label class="fl">${label}<select id="${id}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val??"")?"selected":""}>${esc(t)}</option>`}).join("")}</select></label>`;
+const area=(id,label,val="")=>`<label class="fl">${label}<textarea id="${id}" rows="2">${esc(val)}</textarea></label>`;
+/* ----- Quy định (có nguồn) ----- */
+const LEGAL=`<details><summary>📜 Quy định hiện hành về mã số vùng trồng (cập nhật 11/2026)</summary><ul style="padding-left:18px;font-size:13px">
+<li><b>Nghị định 38/2026/NĐ-CP</b> (24/01/2026) quy định mã số vùng trồng, mã số cơ sở đóng gói. Điều 6: vùng trồng phải có quy trình sản xuất được cơ quan có thẩm quyền ban hành/hướng dẫn và <b>có hồ sơ ghi chép, lưu trữ thông tin về quy trình sản xuất, thu hoạch</b>; vùng xuất khẩu còn phải đáp ứng kiểm dịch thực vật & ATTP của nước nhập khẩu. Điều 15: tổ chức, cá nhân có mã số phải duy trì yêu cầu kỹ thuật, tự giám sát, phối hợp kiểm tra, tập huấn người sản xuất, báo khi đổi chủ/đổi cây, <b>lưu trữ hồ sơ vùng trồng</b>.</li>
+<li><b>Nghị quyết 36/2026/NQ-CP</b> (31/07/2026) đơn giản hoá thủ tục: nộp <b>Đơn đề nghị theo Phụ lục I</b> đến <b>UBND cấp xã</b> nơi có vùng trồng qua <b>Cổng dịch vụ công quốc gia</b>; không đăng ký xuất khẩu đến thị trường yêu cầu mã số: tối đa <b>03 ngày làm việc</b>; có đăng ký xuất khẩu: tối đa <b>10 ngày làm việc</b> (có kiểm tra); không thu phí. Vị trí thửa đất theo <b>mã định danh thửa đất</b>, hoặc số thửa/số tờ bản đồ, hoặc tự kê khai vị trí. Hậu kiểm theo biên bản Phụ lục VI. Tạm ngưng hiệu lực một số quy định của NĐ 38 (trong đó có khoản 1 Điều 6 về diện tích tối thiểu) đến khi NĐ 38 được sửa đổi.</li>
+<li>QĐ 3156/QĐ-BNN-TT (19/08/2022) là hướng dẫn tạm thời trước đây – chỉ tham khảo lịch sử.</li>
+<li>Mẫu sổ nhật ký canh tác tham khảo: Phụ lục F của TCCS 774:2020/BVTV (ngày, giai đoạn sinh trưởng, công việc, sinh vật gây hại, tên phân/thuốc, lượng dùng, ghi chú; đầu sổ: hộ, địa chỉ, mã số vùng trồng, diện tích, giống, thời gian thu hoạch, sản lượng, người thu mua).</li>
+<li>Thời gian cách ly (PHI) của thuốc BVTV: <b>ghi theo nhãn thuốc đã đăng ký</b> – ứng dụng không tự điền.</li></ul>
+<p class="src">Nguồn: <a href="https://pppd.mae.gov.vn/FileUpload/Documents/BVTV/2026/NQ%2036.pdf" target="_blank">NQ 36/2026/NQ-CP (Cục TT&BVTV)</a> · <a href="https://www.ppd.gov.vn/FileUpload/Documents/Thanh%20tra/2026/Nghi%CC%A3%20%C4%91i%CC%A3nh%20so%CC%82%CC%81%2038.2026.pdf" target="_blank">NĐ 38/2026/NĐ-CP</a> · <a href="http://hethongphapluat.com/nghi-dinh-38-2026-nd-cp-quy-dinh-ve-nhap-khau-cay-mang-theo-bau-dat-va-ma-so-vung-trong-ma-so-co-so-dong-goi/dieu-15" target="_blank">Điều 15 NĐ 38</a> · <a href="https://pppd.mae.gov.vn/FileUpload/Documents/260808_3072quyet_dinh_cong_bo_tthc_linh_vuc_tttv.pdf" target="_blank">QĐ công bố TTHC (hiệu lực 31/07/2026)</a> · <a href="https://www.ppd.gov.vn/ma-so-vung-trong---co-so-dong-goi.html" target="_blank">ppd.gov.vn – Mã số vùng trồng</a> · <a href="https://ecolar.vn/blogs/ma-so-vung-trong/mau-nhat-ky-vung-trong" target="_blank">Mô tả Phụ lục F TCCS 774:2020/BVTV (nguồn thứ cấp)</a> · <a href="https://luatvietnam.vn/nong-nghiep/quyet-dinh-3156-qd-bnn-tt-229135-d1.html" target="_blank">QĐ 3156/QĐ-BNN-TT</a>. Ứng dụng chỉ giúp chuẩn bị hồ sơ; nộp chính thức qua <a href="https://dichvucong.gov.vn" target="_blank">dichvucong.gov.vn</a>.</p></details>`;
+
+/* ----- Tab Vùng trồng ----- */
+function renderFarm(){const el=$("#t-farm");if(!el)return;if(!F.ready){el.innerHTML="<p class='muted'>Đang mở dữ liệu trên máy…</p>";return}
+ const gs=fl("grower"),ps=fl("plot");
+ el.innerHTML=`<div class="card"><h3>🌾 Vùng trồng & hồ sơ mã số</h3>${LEGAL}</div>
+ <div class="card"><h3>Hộ trồng / tổ chức (${gs.length})</h3>${gs.map(g=>`<div class="row"><div><b>${esc(g.name)}</b>${g.sample?" <span class='ref'>MẪU – xoá được</span>":""}<div class="muted">${g.isOrg?"Tổ chức":"Cá nhân/hộ"} · ${esc(g.phone)} · ${esc(g.address)}</div></div><div><button class="btn sec sm" onclick="growerForm('${g.id}')">Sửa</button></div></div>`).join("")||"<p class='muted'>Chưa có hộ trồng.</p>"}
+ <button class="btn" onclick="growerForm()">➕ Thêm hộ / tổ chức</button></div>
+ <div class="card"><h3>Vùng trồng (${ps.length})</h3>${ps.map(p=>{const g=fget(p.growerId)||{};return `<div class="row"><div><b>${esc(p.name)}</b>${p.sample?" <span class='ref'>MẪU</span>":""}<div class="muted">${esc(p.crop)}${p.variety?" – "+esc(p.variety):""} · ${areaTxt(p.areaM2)} · ${esc(g.name||"")}</div>
+  <div>${p.code?`<span class="live">Mã số: ${esc(p.code)}</span>`:`<span class="ref">Chưa có mã số – ${esc(p.codeStatus||"chưa nộp")}</span>`}</div></div>
+  <div class="btns"><button class="btn sec sm" onclick="plotFocus('${p.id}')">🗺</button><button class="btn sec sm" onclick="plotForm('${p.id}')">Sửa</button><button class="btn sec sm" onclick="printDossier('${p.id}')">📄 Đơn</button><button class="btn sm" onclick="diaryOpen('${p.id}')">📒</button></div></div>`}).join("")||"<p class='muted'>Chưa có vùng trồng.</p>"}
+ <button class="btn" onclick="plotForm()" ${gs.length?"":"disabled title='Thêm hộ trồng trước'"}>➕ Thêm vùng trồng (vẽ ranh trên bản đồ)</button></div>
+ <div class="card"><h3>⚙️ Dữ liệu & sao lưu</h3><p class="muted">Dữ liệu lưu trên điện thoại này (không gửi lên máy chủ). Nên sao lưu định kỳ.</p>
+ <button class="btn" onclick="exportJSON()">💾 Sao lưu (.json)</button><label class="btn sec" style="display:inline-block">📂 Khôi phục<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this.files[0])"></label>
+ <button class="btn sec" onclick="exportCSV()">📊 Xuất Excel (.csv)</button><br>
+ ${inp("setBase","Địa chỉ web dùng cho mã QR (để trống = địa chỉ công khai)",fSet().base||"","url","placeholder='https://...'")}<button class="btn sec sm" onclick="fSetSave({base:fv('setBase')});toast('Đã lưu địa chỉ QR')">Lưu địa chỉ</button>
+ <p class="muted">Địa chỉ hiện tại: <code>${esc(baseURL()||"(mở từ tệp – QR sẽ chứa văn bản tóm tắt)")}</code></p>
+ <button class="btn sec sm" onclick="makeSample()">🧪 Tạo dữ liệu MẪU</button><button class="btn red sm" onclick="deleteSample()">🗑 Xoá dữ liệu MẪU</button></div>`;
+}
+
+/* ----- Hộ trồng ----- */
+function growerForm(id){const g=id?fget(id):{isOrg:false};
+ fModal(id?"Sửa hộ trồng":"Thêm hộ trồng / tổ chức",`${sel("gIsOrg","Loại",[["0","Cá nhân / hộ gia đình / nhóm hộ"],["1","Tổ chức (HTX, doanh nghiệp)"]],g.isOrg?"1":"0")}
+  ${inp("gName","Tên tổ chức / họ tên người đại diện *",g.name)}${inp("gRep","Người đại diện (nếu là tổ chức)",g.rep)}
+  ${inp("gId","Số CCCD người đại diện / Mã định danh – mã số thuế tổ chức",g.idNo)}${inp("gIdDate","Ngày cấp CCCD",g.idDate,"date")}${inp("gIdPlace","Nơi cấp CCCD",g.idPlace)}
+  ${inp("gPhone","Điện thoại",g.phone,"tel")}${inp("gEmail","Email",g.email,"email")}${inp("gAddr","Địa chỉ",g.address)}
+  ${id?`<button class="btn red sm" onclick="if(confirm('Xoá hộ này?')){fDel('${id}').then(()=>{fClose();fRefresh()})}">Xoá</button>`:""}`,
+ async()=>{if(!fv("gName")){toast("Nhập tên");return false}
+  await fSave({...g,id:g.id||uid("g"),t:"grower",isOrg:fv("gIsOrg")==="1",name:fv("gName"),rep:fv("gRep"),idNo:fv("gId"),idDate:fv("gIdDate"),idPlace:fv("gIdPlace"),phone:fv("gPhone"),email:fv("gEmail"),address:fv("gAddr")});fRefresh();toast("Đã lưu hộ trồng")})}
+
+/* ----- Vùng trồng + vẽ ranh ----- */
+function plotForm(id){const p=id?{...fget(id)}:{growerId:(fl("grower")[0]||{}).id,crop:"Khóm (dứa)",records:true,cultivation:"Ngoài trời",standard:"Chưa áp dụng",households:1,poly:[]};F.editPlot=p;
+ const crops=CROPS.map(c=>c.n).concat(["Lúa","Khác"]);
+ fModal(id?"Sửa vùng trồng":"Thêm vùng trồng",`${sel("pG","Hộ / tổ chức đề nghị",fl("grower").map(g=>[g.id,g.name]),p.growerId)}
+  ${inp("pName","Tên vùng trồng *",p.name)}${inp("pAddr","Địa chỉ vùng trồng (ấp, xã, tỉnh)",p.address||"Xã Kiên Lương, tỉnh An Giang")}
+  ${inp("pParcel","Mã định danh thửa đất (nếu có; nhiều thửa cách nhau dấu ;)",p.parcelIds)}${inp("pSo","Hoặc: số thửa / số tờ bản đồ",p.parcelNo,"text","placeholder='VD: thửa 125, tờ 08'")}
+  <div class="fl">Ranh vùng trồng: <b id="pArea">${areaTxt(p.areaM2)}</b> <span class="muted" id="pPts">${(p.poly||[]).length} điểm</span><br>
+   <button class="btn sm" onclick="drawStart()">✏️ Vẽ trên bản đồ</button><button class="btn sec sm" onclick="gpsPoint()">📍 Thêm điểm GPS hiện tại</button><button class="btn sec sm" onclick="F.editPlot.poly=[];drawUpdate()">Xoá ranh</button></div>
+  ${sel("pCrop","Tên cây trồng",crops,p.crop)}${inp("pVar","Tên giống",p.variety)}${inp("pAge","Tuổi cây (cây lâu năm)",p.treeAge)}
+  ${inp("pPlant","Ngày trồng",p.plantDate,"date")}${inp("pH1","Thu hoạch dự kiến từ tháng",p.harvestFrom,"number","min=1 max=12")}${inp("pH2","đến tháng",p.harvestTo,"number","min=1 max=12")}
+  ${inp("pYield","Sản lượng dự kiến (tấn/ha/năm)",p.yieldT,"number","step=0.1")}${inp("pHH","Số hộ tham gia",p.households,"number","min=1")}
+  ${sel("pCult","Hình thức canh tác",["Ngoài trời","Nhà kính / nhà lưới","Thủy canh"],p.cultivation)}${sel("pStd","Tiêu chuẩn áp dụng",STANDARDS,p.standard)}
+  ${area("pProc","Quy trình sản xuất đang áp dụng (mô tả theo thực tế)",p.process)}
+  <label class="fl"><input type="checkbox" id="pRec" ${p.records!==false?"checked":""}> Có hồ sơ ghi chép, lưu giữ thông tin quy trình sản xuất</label>
+  <label class="fl"><input type="checkbox" id="pExp" ${p.export?"checked":""}> Đăng ký tham gia xuất khẩu</label>${inp("pMk","Nước đăng ký xuất khẩu (nếu có)",p.markets)}
+  <hr>${sel("pCS","Tình trạng mã số",["Chưa nộp","Đã nộp – chờ UBND xã","Đã cấp","Chờ nước nhập khẩu phê duyệt","Tạm dừng","Thu hồi"],p.codeStatus||"Chưa nộp")}
+  ${inp("pCode","Mã số vùng trồng (ghi đúng theo Thông báo cấp mã)",p.code)}${inp("pCodeDate","Ngày cấp",p.codeDate,"date")}
+  ${id?`<button class="btn red sm" onclick="if(confirm('Xoá vùng trồng và toàn bộ nhật ký?')){delPlot('${id}')}">Xoá vùng trồng</button>`:""}`,
+ async()=>{if(!fv("pName")){toast("Nhập tên vùng trồng");return false}const e=F.editPlot;drawStop();
+  await fSave({...e,id:e.id||uid("p"),t:"plot",growerId:fv("pG"),name:fv("pName"),address:fv("pAddr"),parcelIds:fv("pParcel"),parcelNo:fv("pSo"),crop:fv("pCrop"),variety:fv("pVar"),treeAge:fv("pAge"),plantDate:fv("pPlant"),
+   harvestFrom:fv("pH1"),harvestTo:fv("pH2"),yieldT:fv("pYield"),households:fv("pHH"),cultivation:fv("pCult"),standard:fv("pStd"),process:fv("pProc"),records:fv("pRec"),export:fv("pExp"),markets:fv("pMk"),codeStatus:fv("pCS"),code:fv("pCode"),codeDate:fv("pCodeDate"),
+   poly:e.poly||[],areaM2:polyArea(e.poly),center:centroid(e.poly)});fRefresh();toast("Đã lưu vùng trồng")})}
+async function delPlot(id){for(const r of [...F.R.values()].filter(r=>r.plotId===id))await fDel(r.id);await fDel(id);fClose();fRefresh()}
+function drawUpdate(){const p=F.editPlot;if(!p)return;const a=polyArea(p.poly);p.areaM2=a;const e=$("#pArea");if(e)e.textContent=areaTxt(a);const n=$("#pPts");if(n)n.textContent=(p.poly||[]).length+" điểm";
+ if(map&&map.getSource&&map.getSource("draw")){const c=p.poly||[];map.getSource("draw").setData({type:"FeatureCollection",features:[...(c.length>2?[{type:"Feature",geometry:{type:"Polygon",coordinates:[[...c,c[0]]]},properties:{}}]:[]),...(c.length>1?[{type:"Feature",geometry:{type:"LineString",coordinates:c},properties:{}}]:[]),...c.map(x=>({type:"Feature",geometry:{type:"Point",coordinates:x},properties:{}}))]})}}
+function drawStart(){if(!map){toast("Bản đồ chưa sẵn sàng");return}F.drawing=true;$("#fm").style.display="none";pickMode=false;window.scrollTo(0,0);
+ const b=$("#drawbar");b.style.display="flex";b.innerHTML=`✏️ Chạm lên bản đồ để thêm đỉnh ranh (<b id="dbn">${F.editPlot.poly.length}</b> điểm) <button class="btn sm" onclick="drawDone()">Xong</button><button class="btn sec sm" onclick="F.editPlot.poly.pop();drawUpdate();$('#dbn').textContent=F.editPlot.poly.length">↶ Bỏ điểm</button>`;
+ const c=centroid(F.editPlot.poly)||[PIN.lon,PIN.lat];map.flyTo({center:c,zoom:17,pitch:0});drawUpdate()}
+function drawStop(){F.drawing=false;const b=$("#drawbar");if(b)b.style.display="none"}
+function drawDone(){drawStop();$("#fm").style.display="flex";drawUpdate()}
+function gpsPoint(){if(!navigator.geolocation){toast("Không có GPS");return}toast("Đang lấy GPS…",2500);navigator.geolocation.getCurrentPosition(p=>{F.editPlot.poly.push([+p.coords.longitude.toFixed(7),+p.coords.latitude.toFixed(7)]);drawUpdate();toast("Đã thêm điểm (±"+Math.round(p.coords.accuracy)+" m)")},e=>toast("Lỗi GPS: "+e.message),{enableHighAccuracy:true,timeout:20000})}
+function plotLayer(){if(!map||!mapReady)return;if(!map.getSource("plots")){
+  map.addSource("plots",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"plots-f",type:"fill",source:"plots",paint:{"fill-color":"#f1c40f","fill-opacity":0.3}});
+  map.addLayer({id:"plots-l",type:"line",source:"plots",paint:{"line-color":"#f39c12","line-width":3}});
+  map.addSource("draw",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"draw-f",type:"fill",source:"draw",filter:["==","$type","Polygon"],paint:{"fill-color":"#e74c3c","fill-opacity":0.25}});
+  map.addLayer({id:"draw-l",type:"line",source:"draw",filter:["==","$type","LineString"],paint:{"line-color":"#e74c3c","line-width":3}});
+  map.addLayer({id:"draw-p",type:"circle",source:"draw",filter:["==","$type","Point"],paint:{"circle-radius":6,"circle-color":"#fff","circle-stroke-color":"#e74c3c","circle-stroke-width":2}});
+  map.on("click",e=>{if(!F.drawing)return;F.editPlot.poly.push([+e.lngLat.lng.toFixed(7),+e.lngLat.lat.toFixed(7)]);drawUpdate();const n=$("#dbn");if(n)n.textContent=F.editPlot.poly.length});
+  map.on("click","plots-f",e=>{if(F.drawing||pickMode)return;const p=fget(e.features[0].properties.id);if(!p)return;new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<b>${esc(p.name)}</b><br>${esc(p.crop)} · ${areaTxt(p.areaM2)}<br>${p.code?"Mã số: "+esc(p.code):"Chưa có mã số"}<br><button class="btn sm" onclick="diaryOpen('${p.id}')">📒 Nhật ký</button>`).addTo(map)})}
+ map.getSource("plots").setData({type:"FeatureCollection",features:fl("plot",p=>p.poly&&p.poly.length>2).map(p=>({type:"Feature",properties:{id:p.id},geometry:{type:"Polygon",coordinates:[[...p.poly,p.poly[0]]]}}))})}
+function plotFocus(id){const p=fget(id);if(!map||!p)return;if(p.poly&&p.poly.length>2){const b=new maplibregl.LngLatBounds(p.poly[0],p.poly[0]);p.poly.forEach(x=>b.extend(x));map.fitBounds(b,{padding:50,pitch:is3D?50:0})}else toast("Vùng trồng chưa có ranh");window.scrollTo(0,0)}
+/* ----- In ấn (trang in trong cùng tài liệu, không cần cửa sổ bật lên) ----- */
+function printHTML(html,title){let v=$("#printv");if(!v){v=document.createElement("div");v.id="printv";document.body.appendChild(v)}
+ v.innerHTML=`<div class="noprint pvbar"><b>${esc(title)}</b> <button class="btn" onclick="window.print()">🖨 In / Lưu PDF</button><button class="btn sec" onclick="printClose()">Đóng</button></div><div class="paper">${html}</div>`;
+ document.body.classList.add("printing");window.scrollTo(0,0)}
+function printClose(){document.body.classList.remove("printing");const v=$("#printv");if(v)v.innerHTML=""}
+const dots=v=>v?`<b>${esc(v)}</b>`:"………………………………";
+function printDossier(id){const p=fget(id),g=fget(p.growerId)||{};const d=new Date(Date.now()+7*36e5);
+ const loc=p.parcelIds?`- Mã số định danh thửa đất: ${dots(p.parcelIds)}`:p.parcelNo?`- Số thứ tự thửa đất / Số tờ bản đồ: ${dots(p.parcelNo)}`:`- Vị trí thửa đất (tự kê khai): ${p.poly&&p.poly.length>2?`<b>đa giác ${p.poly.length} đỉnh, tâm ${p.center[1].toFixed(6)}, ${p.center[0].toFixed(6)}; diện tích ${areaTxt(p.areaM2)}</b>`:dots("")}`;
+ printHTML(`<p style="text-align:right;font-size:11px">Mẫu theo Phụ lục I – Nghị quyết số 36/2026/NQ-CP</p>
+ <p style="text-align:center"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc</b></p><p style="text-align:right"><i>Kiên Lương, ngày ${d.getUTCDate()} tháng ${d.getUTCMonth()+1} năm ${d.getUTCFullYear()}</i></p>
+ <h2 style="text-align:center;margin:6px 0">ĐƠN ĐỀ NGHỊ<br>CẤP MÃ SỐ VÙNG TRỒNG</h2><p style="text-align:center">Kính gửi: <b>Ủy ban nhân dân xã Kiên Lương</b></p>
+ <p><b>I. THÔNG TIN CHUNG</b></p>${g.isOrg?`<p>1. Đối với trường hợp tổ chức đề nghị cấp mã số:<br>- Tên tổ chức đề nghị cấp mã số: ${dots(g.name)}<br>- Địa chỉ: ${dots(g.address)}<br>- Mã định danh hoặc mã số thuế của tổ chức: ${dots(g.idNo)}<br>- Người đại diện: ${dots(g.rep)}<br>- Điện thoại: ${dots(g.phone)} Email: ${dots(g.email)}</p>`
+ :`<p>2. Đối với trường hợp cá nhân/hộ gia đình/nhóm hộ gia đình đề nghị cấp mã số:<br>- Họ và tên người đại diện đề nghị cấp mã số: ${dots(g.name)}<br>- Số Căn cước công dân: ${dots(g.idNo)} ngày cấp ${dots(vnDate(g.idDate)==="–"?"":vnDate(g.idDate))} cơ quan cấp ${dots(g.idPlace)}<br>- Điện thoại: ${dots(g.phone)} Email: ${dots(g.email)}<br>- Địa chỉ: ${dots(g.address)}</p>`}
+ <p><b>II. MÔ TẢ VỀ VÙNG TRỒNG</b></p><p>1. Tên vùng trồng đề nghị cấp mã số: ${dots(p.name)}<br>2. Địa chỉ vùng trồng: ${dots(p.address)}<br>${loc}<br>3. Tên cây trồng: ${dots(p.crop)}<br>4. Tên giống cây trồng: ${dots(p.variety)}<br>5. Tuổi cây (áp dụng với cây lâu năm): ${dots(p.treeAge)}<br>
+ 6. Diện tích cây trồng (ha): ${dots(p.areaM2?fmt(p.areaM2/10000,3):"")}<br>7. Thời gian thu hoạch dự kiến: từ tháng ${dots(p.harvestFrom)} đến tháng ${dots(p.harvestTo)}<br>8. Sản lượng dự kiến (tấn/ha/năm): ${dots(p.yieldT)}<br>9. Số hộ tham gia vùng trồng: ${dots(p.households)}<br>
+ 10. Quy trình sản xuất đang áp dụng (mô tả theo thực tế): ${dots(p.process)}${p.standard&&p.standard!=="Chưa áp dụng"?` (tiêu chuẩn: ${esc(p.standard)}; hình thức: ${esc(p.cultivation)})`:""}<br>
+ 11. Hồ sơ ghi chép và lưu giữ thông tin liên quan đến quy trình sản xuất: ${p.records!==false?"☑ Có ☐ Không":"☐ Có ☑ Không"}<br>12. Đăng ký tham gia xuất khẩu: ${p.export?"☑ Có ☐ Không – nước: "+dots(p.markets):"☐ Có ☑ Không"}</p>
+ <p>Cam kết đã tuân thủ đầy đủ các yêu cầu về kiểm dịch thực vật và an toàn thực phẩm của thị trường xuất khẩu đăng ký cấp mã số vùng trồng.<br>Chúng tôi xin cam đoan các thông tin trong đơn, tài liệu kèm theo là đúng sự thật và chịu hoàn toàn trách nhiệm trước pháp luật.<br>Đề nghị Quý cơ quan cấp mã số cho vùng trồng.</p>
+ <p style="text-align:right;margin-right:40px"><b>TỔ CHỨC/CÁ NHÂN ĐỀ NGHỊ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br>${esc(g.isOrg?g.rep:g.name)}</p>
+ ${p.poly&&p.poly.length>2?`<p style="page-break-before:always"><b>Phụ đính: Tọa độ ranh vùng trồng (WGS84, tự kê khai)</b></p><table><tr><th>Đỉnh</th><th>Vĩ độ</th><th>Kinh độ</th></tr>${p.poly.map((x,i)=>`<tr><td>${i+1}</td><td>${x[1].toFixed(6)}</td><td>${x[0].toFixed(6)}</td></tr>`).join("")}</table>`:""}
+ <p class="src noprint">Nộp trực tuyến qua Cổng dịch vụ công quốc gia (dichvucong.gov.vn) đến UBND xã nơi có vùng trồng. Mẫu nội dung theo Phụ lục I NQ 36/2026/NQ-CP; kiểm tra lại mẫu mới nhất trên Cổng DVC trước khi nộp.</p>`,"Đơn đề nghị cấp mã số vùng trồng")}
+
+/* ----- Nhật ký canh tác ----- */
+const evList=pid=>fl("event",e=>e.plotId===pid).sort((a,b)=>a.ts<b.ts?1:-1);
+function phiActive(pid,atTs){const t=new Date(atTs||nowLocal()).getTime();return fl("event",e=>e.plotId===pid&&e.type==="spray"&&+e.phi>0).map(e=>({e,until:new Date(e.ts).getTime()+(+e.phi)*864e5})).filter(x=>x.until>t&&new Date(x.e.ts).getTime()<=t).sort((a,b)=>b.until-a.until)}
+function diaryOpen(pid){F.cur=pid;showTab("diary");renderDiary();fClose();window.scrollTo(0,0);$("#panel").scrollTop=0}
+function renderDiary(){const el=$("#t-diary");if(!el)return;if(!F.ready){el.innerHTML="<p class='muted'>Đang mở dữ liệu…</p>";return}
+ const ps=fl("plot");if(!ps.length){el.innerHTML=`<div class="card"><h3>📒 Nhật ký canh tác</h3><p class="muted">Thêm vùng trồng ở tab 🌾 trước.</p><button class="btn" onclick="showTab('farm')">🌾 Vùng trồng</button></div>`;return}
+ if(!F.cur||!fget(F.cur))F.cur=ps[0].id;const p=fget(F.cur),evs=evList(p.id),phi=phiActive(p.id),done=new Set(evs.map(e=>e.type));
+ el.innerHTML=`<div class="card"><h3>📒 Nhật ký canh tác khép kín</h3>${sel("dPlot","Vùng trồng",ps.map(x=>[x.id,x.name+(x.code?" – "+x.code:"")]),p.id)}
+  <div class="loop">${LOOP.map((k,i)=>`<span class="${done.has(k)?"ok":""}" title="${STEP[k][2]}">${STEP[k][1]}<small>${STEP[k][2].split(" ")[0]}</small></span>${i<LOOP.length-1?"<i>›</i>":""}`).join("")}</div>
+  ${phi.length?`<div class="alert">⛔ <b>Đang trong thời gian cách ly</b> đến ${tlab(new Date(phi[0].until).toISOString())} (thuốc ${esc(phi[0].e.input)} – PHI ${phi[0].e.phi} ngày). Không thu hoạch trước thời điểm này.</div>`:`<div class="alert g">✅ Không có thuốc BVTV nào đang trong thời gian cách ly.</div>`}
+  <button class="btn" onclick="eventForm()">➕ Ghi nhật ký</button><button class="btn sec" onclick="printDiary('${p.id}')">🖨 In sổ nhật ký</button></div>
+  <div class="card"><h3>Dòng thời gian (${evs.length})</h3>${evs.map(evRow).join("")||"<p class='muted'>Chưa có ghi chép.</p>"}</div>`;
+ $("#dPlot").onchange=e=>{F.cur=e.target.value;renderDiary()};
+ evs.forEach(e=>(e.photos||[]).forEach(async ph=>{const r=await DB.get("photo",ph);const im=document.getElementById("im_"+ph);if(r&&im)im.src=r.data}))}
+function evRow(e){const s=STEP[e.type]||["","•",e.type];const b=e.batchId?fget(e.batchId):null,o=e.orderId?fget(e.orderId):null,c=o?fget(o.customerId):null;
+ return `<div class="ev"><div class="evh">${s[1]} <b>${s[2]}</b> <span class="muted">${vnDate(e.ts)}</span>${e.sample?" <span class='ref'>MẪU</span>":""}<a href="#" style="float:right" onclick="eventForm('${e.id}');return false">Sửa</a></div>
+ ${e.stage?`<div class="muted">Giai đoạn: ${esc(e.stage)}</div>`:""}${e.desc?`<div>${esc(e.desc)}</div>`:""}
+ ${e.input?`<div>Vật tư: <b>${esc(e.input)}</b>${e.ai?" ("+esc(e.ai)+")":""} – ${esc(e.qty)} ${esc(e.unit)}${e.source?" · nguồn: "+esc(e.source):""}</div>`:""}
+ ${e.type==="spray"?`<div>Sinh vật gây hại: ${esc(e.pest||"–")} · PHI: <b>${esc(e.phi||"?")} ngày</b> → được thu hoạch từ ${e.phi?tlab(new Date(new Date(e.ts).getTime()+e.phi*864e5).toISOString()):"–"}${e.worker?" · người phun: "+esc(e.worker):""}</div>`:""}
+ ${e.type==="water"&&e.sal!==""&&e.sal!=null?`<div>Độ mặn nước tưới đo: <b>${esc(e.sal)}‰</b></div>`:""}
+ ${b?`<div>Lô: <b>${esc(b.code)}</b> – ${fmt(e.type==="harvest"?b.qtyKg:e.qty,1)} kg <button class="btn sec sm" onclick="qrOpen('${b.id}')">🏷 QR</button></div>`:""}
+ ${c?`<div>Khách hàng: <b>${esc(c.name)}</b> · ${fmt(o.qtyKg,1)} kg × ${money(o.price)} = <b>${money(o.amount)}</b></div>`:""}
+ ${(e.photos||[]).map(ph=>`<img id="im_${ph}" class="thumb">`).join("")}
+ <div class="src">${snapTxt(e.snap)}</div></div>`}
+function eventForm(id){const p=fget(F.cur);const e=id?{...fget(id)}:{type:"fert",ts:nowLocal(),plotId:p.id,photos:[]};F.editEv=e;F.newPhotos=[];
+ const bs=fl("batch",b=>b.plotId===p.id),cs=fl("customer");
+ fModal(id?"Sửa ghi chép":"Ghi nhật ký – "+esc(p.name),`${sel("eType","Công việc",STEPS.map(s=>[s[0],s[1]+" "+s[2]]),e.type)}${inp("eTs","Ngày giờ",e.ts,"datetime-local")}
+  ${inp("eStage","Giai đoạn sinh trưởng",e.stage,"text","placeholder='VD: ra hoa, nuôi trái…'")}${area("eDesc","Mô tả công việc",e.desc)}
+  <div id="eDyn"></div>
+  <label class="fl">📷 Ảnh (chụp bằng camera)<input id="ePh" type="file" accept="image/*" capture="environment" multiple></label><div id="ePrev"></div>
+  <p class="src">Số đo chính thức sẽ đính kèm: ${snapTxt(id?e.snap:officialSnap())}</p>
+  ${id?`<button class="btn red sm" onclick="if(confirm('Xoá ghi chép?')){fDel('${id}').then(()=>{fClose();fRefresh()})}">Xoá</button>`:""}`,
+ ()=>saveEvent(e));
+ const dyn=()=>{const t=fv("eType");let h="";
+  if(["fert","spray","plant","land","care"].includes(t))h+=inp("eIn",t==="spray"?"Tên thuốc BVTV (thương phẩm) *":t==="plant"?"Giống / cây con":"Tên phân bón / vật tư",e.input)+(t==="spray"?inp("eAi","Hoạt chất",e.ai):"")+inp("eQty","Lượng dùng",e.qty,"number","step=any")+sel("eUnit","Đơn vị",["kg","g","lít","ml","bao","cây","m³","giờ"],e.unit||"kg")+inp("eSrc","Nguồn gốc vật tư (nơi mua, số lô/hóa đơn)",e.source);
+  if(t==="spray")h+=inp("ePest","Sinh vật gây hại phát hiện",e.pest)+inp("ePhi","Thời gian cách ly (PHI) theo nhãn – ngày *",e.phi,"number","min=0")+inp("eWk","Người phun",e.worker);
+  if(t==="pest")h+=inp("ePest","Sinh vật gây hại / mật độ",e.pest);
+  if(t==="water")h+=inp("eSrc","Nguồn nước",e.source||"Mương trữ ngọt")+inp("eSal","Độ mặn nước đo (‰)",e.sal,"number","step=0.01")+inp("eQty","Lượng nước (m³)",e.qty,"number","step=any");
+  if(t==="harvest")h+=inp("eKg","Sản lượng thu hoạch (kg) *",e.qty,"number","step=any")+inp("eLot","Mã lô (để trống = tự tạo)",e.batchId?(fget(e.batchId)||{}).code:"");
+  if(t==="prep"||t==="pack")h+=sel("eBatch","Lô hàng",bs.map(b=>[b.id,b.code+" – "+fmt(b.qtyKg,1)+" kg"]),e.batchId)+inp("eQty","Khối lượng (kg)",e.qty,"number","step=any")+(t==="pack"?inp("eIn","Bao bì / quy cách",e.input):"")+inp("eSrc","Cơ sở sơ chế/đóng gói (mã số nếu có)",e.source);
+  if(t==="sell")h+=(bs.length?sel("eBatch","Lô hàng",bs.map(b=>[b.id,b.code+" – còn "+fmt(batchLeft(b),1)+" kg"]),e.batchId):"<div class='alert o'>Chưa có lô – ghi Thu hoạch trước.</div>")+(cs.length?sel("eCus","Khách hàng",cs.map(c=>[c.id,c.name+" ("+c.type+")"]),e.customerId):"<div class='alert o'>Chưa có khách hàng – thêm ở tab 🤝.</div>")+inp("eQty","Khối lượng bán (kg) *",e.qty,"number","step=any")+inp("ePrice","Đơn giá (đ/kg)",e.price,"number","step=any")+inp("ePaid","Đã thanh toán ngay (đ)",e.paid,"number","step=any");
+  $("#eDyn").innerHTML=h};
+ dyn();$("#eType").onchange=dyn;
+ $("#ePh").onchange=async ev=>{for(const f of ev.target.files){const d=await readPhoto(f);F.newPhotos.push(d);$("#ePrev").insertAdjacentHTML("beforeend",`<img class="thumb" src="${d}">`)}}}
+const batchLeft=b=>b.qtyKg-fl("order",o=>o.batchId===b.id).reduce((a,o)=>a+(+o.qtyKg||0),0);
+async function saveEvent(e){const t=fv("eType"),p=fget(e.plotId);const r={...e,id:e.id||uid("e"),t:"event",type:t,ts:fv("eTs")||nowLocal(),stage:fv("eStage"),desc:fv("eDesc"),
+  input:fv("eIn"),ai:fv("eAi"),qty:fv("eQty")||fv("eKg"),unit:fv("eUnit"),source:fv("eSrc"),pest:fv("ePest"),phi:fv("ePhi"),worker:fv("eWk"),sal:fv("eSal"),price:fv("ePrice"),paid:fv("ePaid")};
+ if(!e.id)r.snap=officialSnap();
+ if(t==="spray"&&(!r.input||r.phi==="")){toast("Nhập tên thuốc và thời gian cách ly theo nhãn");return false}
+ if(t==="harvest"){if(!(+r.qty>0)){toast("Nhập sản lượng");return false}
+  const ph=phiActive(p.id,r.ts);if(ph.length&&!confirm(`⚠️ CẢNH BÁO: vẫn trong thời gian cách ly thuốc "${ph[0].e.input}" đến ${tlab(new Date(ph[0].until).toISOString())}. Thu hoạch lúc này vi phạm quy định an toàn thực phẩm. Vẫn ghi lại?`))return false;
+  if(ph.length)r.phiViolation=ph[0].e.input;
+  let b=e.batchId?fget(e.batchId):null;const code=fv("eLot")||(b&&b.code)||("KL-"+(p.code||p.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9]/g,"").slice(0,6).toUpperCase()||"VT")+"-"+r.ts.slice(2,10).replace(/-/g,"")+"-"+(fl("batch",x=>x.plotId===p.id).length+1));
+  b=await fSave({...(b||{}),id:(b&&b.id)||uid("b"),t:"batch",plotId:p.id,code,date:r.ts,qtyKg:+r.qty,harvestEventId:r.id,sample:e.sample});r.batchId=b.id}
+ if(t==="prep"||t==="pack")r.batchId=fv("eBatch");
+ if(t==="sell"){const bid=fv("eBatch"),cid=fv("eCus");if(!bid||!cid||!(+r.qty>0)){toast("Chọn lô, khách hàng và khối lượng");return false}
+  const b=fget(bid);if(+r.qty>batchLeft(b)+(e.orderId?(+(fget(e.orderId)||{}).qtyKg||0):0)+1e-9&&!confirm("Khối lượng bán vượt số còn lại của lô. Vẫn lưu?"))return false;
+  const o=await fSave({...(e.orderId?fget(e.orderId):{}),id:e.orderId||uid("o"),t:"order",customerId:cid,batchId:bid,plotId:p.id,date:r.ts,qtyKg:+r.qty,price:+r.price||0,amount:(+r.qty)*(+r.price||0),sample:e.sample});
+  r.batchId=bid;r.orderId=o.id;r.customerId=cid;
+  if(+r.paid>0&&!e.id)await fSave({id:uid("pay"),t:"payment",customerId:cid,orderId:o.id,date:r.ts,amount:+r.paid,note:"Trả ngay khi mua"})}
+ const ids=[];for(const d of F.newPhotos||[]){const pid=uid("ph");await DB.put("photo",{id:pid,data:d});ids.push(pid)}r.photos=[...(e.photos||[]),...ids];
+ await fSave(r);fRefresh();toast("Đã ghi nhật ký")}
+function printDiary(pid){const p=fget(pid),g=fget(p.growerId)||{},evs=evList(pid).reverse(),bs=fl("batch",b=>b.plotId===pid),os=fl("order",o=>o.plotId===pid);
+ const buyers=[...new Set(os.map(o=>(fget(o.customerId)||{}).name))].filter(Boolean).join(", ");
+ printHTML(`<h2 style="text-align:center;margin:4px 0">SỔ NHẬT KÝ CANH TÁC / FARM DIARY</h2><p class="muted" style="text-align:center">Theo cấu trúc Phụ lục F – TCCS 774:2020/BVTV (tham khảo)</p>
+ <table><tr><td>Hộ sản xuất / người phụ trách</td><td><b>${esc(g.name)}</b></td><td>Mã số vùng trồng (PUC)</td><td><b>${esc(p.code||"đang đề nghị cấp")}</b></td></tr>
+ <tr><td>Địa chỉ</td><td>${esc(p.address)}</td><td>Diện tích</td><td>${areaTxt(p.areaM2)}</td></tr><tr><td>Cây trồng / giống</td><td>${esc(p.crop)} – ${esc(p.variety)}</td><td>Sản lượng dự kiến / thực tế</td><td>${esc(p.yieldT||"–")} t/ha/năm / ${fmt(bs.reduce((a,b)=>a+b.qtyKg,0),1)} kg</td></tr>
+ <tr><td>Thu hoạch</td><td>${bs.length?vnDate(bs[0].date)+" → "+vnDate(bs[bs.length-1].date):"–"}</td><td>Người thu mua</td><td>${esc(buyers||"–")}</td></tr></table><br>
+ <table><tr><th>Ngày</th><th>Giai đoạn</th><th>Công việc</th><th>Sinh vật gây hại</th><th>Tên phân/thuốc</th><th>Lượng</th><th>Ghi chú</th></tr>
+ ${evs.map(e=>`<tr><td>${vnDate(e.ts)}</td><td>${esc(e.stage)}</td><td>${(STEP[e.type]||[])[2]||e.type}${e.desc?": "+esc(e.desc):""}</td><td>${esc(e.pest)}</td><td>${esc(e.input)}${e.ai?" ("+esc(e.ai)+")":""}</td><td>${esc(e.qty)} ${esc(e.unit||(["harvest","sell","prep","pack"].includes(e.type)?"kg":""))}</td><td>${e.type==="spray"?"PHI "+esc(e.phi)+" ngày. ":""}${e.source?"Nguồn: "+esc(e.source)+". ":""}${e.batchId&&fget(e.batchId)?"Lô "+esc(fget(e.batchId).code)+". ":""}${e.snap&&e.snap.r?"Mưa "+fmt(e.snap.r[1])+"mm/24h ("+esc(e.snap.r[0])+")":""}</td></tr>`).join("")}</table>
+ <p style="margin-top:20px">Người ghi chép: ………………………… &nbsp; Ký tên: …………………………</p>`,"Sổ nhật ký – "+p.name)}
+/* ----- Khách hàng, đơn hàng, công nợ ----- */
+const cusDebt=cid=>fl("order",o=>o.customerId===cid).reduce((a,o)=>a+(+o.amount||0),0)-fl("payment",p=>p.customerId===cid).reduce((a,p)=>a+(+p.amount||0),0);
+function renderCus(){const el=$("#t-cus");if(!el)return;if(!F.ready){el.innerHTML="<p class='muted'>Đang mở dữ liệu…</p>";return}
+ const cs=fl("customer"),bs=fl("batch").sort((a,b)=>a.date<b.date?1:-1);const tot=cs.reduce((a,c)=>a+cusDebt(c.id),0);
+ el.innerHTML=`<div class="card"><h3>🤝 Khách hàng (${cs.length}) – tổng công nợ phải thu: ${money(tot)}</h3>
+ ${cs.map(c=>{const d=cusDebt(c.id);return `<div class="row"><div><b>${esc(c.name)}</b>${c.sample?" <span class='ref'>MẪU</span>":""}<div class="muted">${esc(c.type)} · ${c.phone?`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`:""} · ${esc(c.address)}</div><div>${d>0?tag(3,"Còn nợ "+money(d)):tag(1,"Đã thanh toán đủ")}</div></div>
+  <div class="btns"><button class="btn sec sm" onclick="cusDetail('${c.id}')">Chi tiết</button><button class="btn sec sm" onclick="cusForm('${c.id}')">Sửa</button></div></div>`}).join("")||"<p class='muted'>Chưa có khách hàng.</p>"}
+ <button class="btn" onclick="cusForm()">➕ Thêm khách hàng</button></div>
+ <div class="card"><h3>🏷 Lô hàng & mã QR truy xuất (${bs.length})</h3>${bs.map(b=>{const p=fget(b.plotId)||{};const os=fl("order",o=>o.batchId===b.id);return `<div class="row"><div><b>${esc(b.code)}</b>${b.sample?" <span class='ref'>MẪU</span>":""}<div class="muted">${esc(p.name||"")} · ${esc(p.crop||"")} · thu ${vnDate(b.date)} · ${fmt(b.qtyKg,1)} kg, còn ${fmt(batchLeft(b),1)} kg</div><div class="muted">Bán cho: ${esc(os.map(o=>(fget(o.customerId)||{}).name).join(", ")||"–")}</div></div><div class="btns"><button class="btn sm" onclick="qrOpen('${b.id}')">🏷 QR</button></div></div>`}).join("")||"<p class='muted'>Chưa có lô – ghi “Thu hoạch” trong 📒 Nhật ký để tạo lô.</p>"}</div>`}
+function cusForm(id){const c=id?fget(id):{type:"Thương lái"};
+ fModal(id?"Sửa khách hàng":"Thêm khách hàng",`${inp("cName","Tên khách hàng *",c.name)}${inp("cPhone","Điện thoại",c.phone,"tel")}${inp("cAddr","Địa chỉ",c.address)}${sel("cType","Loại",CTYPES,c.type)}${inp("cTax","Mã số thuế / CCCD (nếu cần xuất hoá đơn)",c.tax)}${area("cNote","Ghi chú",c.note)}
+  ${id?`<button class="btn red sm" onclick="if(confirm('Xoá khách hàng?')){fDel('${id}').then(()=>{fClose();fRefresh()})}">Xoá</button>`:""}`,
+ async()=>{if(!fv("cName")){toast("Nhập tên");return false}await fSave({...c,id:c.id||uid("c"),t:"customer",name:fv("cName"),phone:fv("cPhone"),address:fv("cAddr"),type:fv("cType"),tax:fv("cTax"),note:fv("cNote")});fRefresh();toast("Đã lưu khách hàng")})}
+function cusDetail(id){const c=fget(id),os=fl("order",o=>o.customerId===id).sort((a,b)=>a.date<b.date?1:-1),pays=fl("payment",p=>p.customerId===id).sort((a,b)=>a.date<b.date?1:-1);
+ fModal("Khách hàng: "+esc(c.name),`<p>${esc(c.type)} · ${esc(c.phone)} · ${esc(c.address)}</p><p>Công nợ: <b>${money(cusDebt(id))}</b></p>
+ <h4>Đơn hàng</h4><table><tr><th>Ngày</th><th>Lô</th><th>kg</th><th>Thành tiền</th></tr>${os.map(o=>`<tr><td>${vnDate(o.date)}</td><td>${esc((fget(o.batchId)||{}).code)}</td><td>${fmt(o.qtyKg,1)}</td><td>${money(o.amount)}</td></tr>`).join("")||"<tr><td colspan=4>Chưa có</td></tr>"}</table>
+ <h4>Thanh toán</h4><table><tr><th>Ngày</th><th>Số tiền</th><th>Ghi chú</th></tr>${pays.map(p=>`<tr><td>${vnDate(p.date)}</td><td>${money(p.amount)}</td><td>${esc(p.note)}</td></tr>`).join("")||"<tr><td colspan=3>Chưa có</td></tr>"}</table>
+ <h4>Ghi nhận thanh toán</h4>${inp("payAmt","Số tiền (đ)","","number")}${inp("payDate","Ngày",nowLocal(),"datetime-local")}${inp("payNote","Ghi chú","")}
+ <p class="muted">Bán hàng mới: ghi bước “🤝 Bán cho khách hàng” trong 📒 Nhật ký để lô và khách hàng được nối với nhau.</p>`,
+ async()=>{const a=+fv("payAmt");if(!(a>0))return true;await fSave({id:uid("pay"),t:"payment",customerId:id,date:fv("payDate"),amount:a,note:fv("payNote")});fRefresh();toast("Đã ghi thanh toán")},"Lưu thanh toán")}
+
+/* ----- QR truy xuất nguồn gốc ----- */
+function b64u(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function ub64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const bin=atob(s);return Uint8Array.from(bin,c=>c.charCodeAt(0))}
+async function zip(str){const u=new TextEncoder().encode(str);if(!window.CompressionStream)return "j."+b64u(u);const cs=new Blob([u]).stream().pipeThrough(new CompressionStream("deflate-raw"));return "z."+b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}
+async function unzip(s){const [k,d]=[s.slice(0,1),s.slice(2)];const u=ub64u(d);if(k==="j")return new TextDecoder().decode(u);const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"));return await new Response(ds).text()}
+function tracePayload(bid){const b=fget(bid),p=fget(b.plotId)||{},g=fget(p.growerId)||{};const os=fl("order",o=>o.batchId===bid);const h=fget(b.harvestEventId)||{};
+ const evs=evList(p.id).reverse().filter(e=>e.ts<=(b.date||"9")||e.batchId===bid).filter(e=>!["sell","prep","pack"].includes(e.type)||e.batchId===bid);
+ return {v:1,l:b.code,c:p.crop,vr:p.variety,pn:p.name,ms:p.code||"",st:p.codeStatus||"",std:p.standard||"",g:g.name,a:p.address,ha:p.areaM2?+(p.areaM2/1e4).toFixed(3):null,ct:p.center?[+p.center[1].toFixed(5),+p.center[0].toFixed(5)]:null,
+  d:b.date,q:b.qtyKg,b:[...new Set(os.map(o=>(fget(o.customerId)||{}).name))].filter(Boolean),phi:h.phiViolation?"VI PHẠM: "+h.phiViolation:"đạt",
+  e:evs.slice(-24).map(e=>[String(e.ts).slice(0,10),e.type,[e.input,e.type==="spray"&&e.phi?"PHI "+e.phi+"n":"",e.desc].filter(Boolean).join(" · ").slice(0,60)]),w:h.snap||null,x:(fl("event",e=>e.batchId===bid&&e.photos&&e.photos.length).length)}}
+async function traceURL(bid){const P=tracePayload(bid);let z=await zip(JSON.stringify(P));const base=baseURL();
+ while(base&&(base.length+z.length>1800)&&P.e.length>4){P.e.splice(0,2);z=await zip(JSON.stringify(P))}
+ return {P,url:base?base.split("#")[0]+"#tx="+z:null}}
+function traceText(P){return `TRUY XUẤT – ${P.l}\n${P.c}${P.vr?" ("+P.vr+")":""} | Vùng: ${P.pn}\nMã số vùng trồng: ${P.ms||"chưa cấp"}\nHộ: ${P.g} | ${P.a}\nThu hoạch: ${String(P.d).slice(0,10)} | ${P.q} kg | Cách ly: ${P.phi}\nNgười mua: ${P.b.join(", ")||"-"}`}
+function qrSVG(text,cell=4){if(typeof qrcode==="undefined")return "<p class='alert o'>Không tải được thư viện QR (cần mạng lần đầu).</p>";try{qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"]}catch(e){}
+ const q=qrcode(0,"M");q.addData(text,"Byte");q.make();return q.createSvgTag({cellSize:cell,margin:2,scalable:true})}
+async function qrOpen(bid){const {P,url}=await traceURL(bid);const content=url||traceText(P);F.qr={bid,P,url,content};
+ fModal("🏷 Mã QR lô "+esc(P.l),`<div style="max-width:260px;margin:auto" id="qrbox">${qrSVG(content)}</div>
+ <p class="muted" style="word-break:break-all">${url?`Liên kết: <a href="${esc(url)}" target="_blank">${esc(url.slice(0,80))}…</a> (${url.length} ký tự)`:"Chưa có địa chỉ web: QR chứa văn bản tóm tắt. Đặt địa chỉ ở tab 🌾 › Dữ liệu."}</p>
+ ${url&&/trycloudflare|localhost|127\.0\./.test(url)?"<div class='alert o'>⚠️ Địa chỉ hiện tại là tạm thời. Nhãn in với địa chỉ này sẽ hỏng khi địa chỉ đổi – nên dùng tên miền cố định trước khi in số lượng lớn.</div>":""}
+ ${inp("lblN","Số nhãn cần in",8,"number","min=1 max=60")}
+ <button class="btn" onclick="printLabels()">🖨 In nhãn</button><button class="btn sec" onclick="showTrace(F.qr.P)">👁 Xem trang truy xuất</button><button class="btn sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(F.qr.content).then(()=>toast('Đã chép'))">📋 Chép</button>`)}
+function printLabels(){const {P,content}=F.qr,n=Math.max(1,Math.min(60,+fv("lblN")||8));const svg=qrSVG(content,3);fClose();
+ printHTML(`<div class="labels">${Array.from({length:n},()=>`<div class="lbl"><div class="lq">${svg}</div><div><b>${esc(P.c)}${P.vr?" – "+esc(P.vr):""}</b><br>Lô: <b>${esc(P.l)}</b><br>MSVT: ${esc(P.ms||"chưa cấp")}<br>Thu hoạch: ${vnDate(String(P.d).slice(0,10))}<br>${esc(P.g)}<br><small>${esc(P.a)}</small><br><small>Quét QR để truy xuất</small></div></div>`).join("")}</div>`,"Nhãn QR – "+P.l)}
+function showTrace(P){fClose();let v=$("#trace");if(!v){v=document.createElement("div");v.id="trace";document.body.appendChild(v)}
+ const w=P.w;v.innerHTML=`<div class="paper"><div class="noprint" style="text-align:right"><button class="btn sec sm" onclick="closeTrace()">✖ Đóng</button></div>
+ <h2 style="margin:0">🔎 Truy xuất nguồn gốc</h2><p class="muted">Thông tin do người sản xuất tự ghi trong sổ nhật ký điện tử; mã số vùng trồng tra cứu chính thức trên hệ thống của Bộ NN&MT / UBND xã.</p>
+ <table><tr><td>Sản phẩm</td><td><b>${esc(P.c)}${P.vr?" – "+esc(P.vr):""}</b></td></tr><tr><td>Mã lô</td><td><b>${esc(P.l)}</b></td></tr><tr><td>Mã số vùng trồng</td><td><b>${esc(P.ms||"Chưa cấp")}</b> ${P.st?"("+esc(P.st)+")":""}</td></tr>
+ <tr><td>Vùng trồng</td><td>${esc(P.pn)} · ${P.ha?fmt(P.ha,3)+" ha":""}${P.ct?` · <a href="https://www.openstreetmap.org/?mlat=${P.ct[0]}&mlon=${P.ct[1]}#map=16/${P.ct[0]}/${P.ct[1]}" target="_blank">vị trí</a>`:""}</td></tr><tr><td>Người sản xuất</td><td>${esc(P.g)} – ${esc(P.a)}</td></tr>
+ <tr><td>Tiêu chuẩn</td><td>${esc(P.std||"–")}</td></tr><tr><td>Thu hoạch</td><td>${vnDate(String(P.d).slice(0,16))} · ${fmt(P.q,1)} kg</td></tr><tr><td>Thời gian cách ly thuốc BVTV</td><td>${P.phi==="đạt"?tag(1,"Đạt – thu hoạch sau thời gian cách ly"):tag(4,esc(P.phi))}</td></tr>
+ <tr><td>Bên mua</td><td>${esc((P.b||[]).join(", ")||"–")}</td></tr>${w?`<tr><td>Số đo chính thức lúc thu hoạch</td><td>${snapTxt(w)}</td></tr>`:""}</table>
+ <h3>Nhật ký canh tác</h3><table><tr><th>Ngày</th><th>Công việc</th><th>Chi tiết</th></tr>${(P.e||[]).map(x=>`<tr><td>${vnDate(x[0])}</td><td>${(STEP[x[1]]||["",""," "+x[1]])[1]} ${(STEP[x[1]]||[])[2]||esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("")}</table>
+ <p class="src">Tạo bởi ứng dụng Bản đồ trồng trọt Kiên Lương. ${P.x?P.x+" ghi chép có ảnh lưu tại máy người sản xuất.":""}</p></div>`;v.style.display="block";window.scrollTo(0,0)}
+function closeTrace(){const v=$("#trace");if(v)v.style.display="none";if(location.hash.startsWith("#tx="))history.replaceState(null,"",location.pathname+location.search)}
+async function traceFromHash(){if(!location.hash.startsWith("#tx="))return;try{const P=JSON.parse(await unzip(location.hash.slice(4)));showTrace(P)}catch(e){toast("Mã QR không hợp lệ: "+e.message)}}
+window.addEventListener("hashchange",traceFromHash);
+
+/* ----- Sao lưu, khôi phục, Excel ----- */
+function dl(name,data,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function exportJSON(){const photos=await DB.all("photo");const d={app:"kienluong-map",ver:1,exported:new Date().toISOString(),records:[...F.R.values()],photos};
+ dl("sao-luu-so-vuon-"+localISO(new Date())+".json",JSON.stringify(d),"application/json");toast("Đã tạo tệp sao lưu ("+d.records.length+" bản ghi, "+photos.length+" ảnh)");return d}
+async function importJSON(file,data){try{const d=data||JSON.parse(await file.text());if(d.app!=="kienluong-map"||!Array.isArray(d.records))throw new Error("Không phải tệp sao lưu của ứng dụng");
+ if(!confirm(`Khôi phục ${d.records.length} bản ghi và ${(d.photos||[]).length} ảnh? (Gộp vào dữ liệu hiện có; trùng mã sẽ ghi đè)`))return;
+ for(const r of d.records){F.R.set(r.id,r);await DB.put("rec",r)}for(const p of d.photos||[])await DB.put("photo",p);fRefresh();toast("Đã khôi phục")}catch(e){toast("Lỗi khôi phục: "+e.message)}}
+function csv(rows){return "\ufeff"+rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")).join("\r\n")}
+function exportCSV(){const tabs={
+  "vung-trong":[["Mã","Tên vùng trồng","Hộ/tổ chức","Địa chỉ","Cây trồng","Giống","Diện tích (ha)","Vĩ độ tâm","Kinh độ tâm","Mã số vùng trồng","Tình trạng","Tiêu chuẩn"],...fl("plot").map(p=>[p.id,p.name,(fget(p.growerId)||{}).name,p.address,p.crop,p.variety,p.areaM2?(p.areaM2/1e4).toFixed(4):"",p.center?p.center[1]:"",p.center?p.center[0]:"",p.code,p.codeStatus,p.standard])],
+  "nhat-ky":[["Vùng trồng","Ngày giờ","Công việc","Giai đoạn","Mô tả","Vật tư","Hoạt chất","Lượng","Đơn vị","Nguồn vật tư","Sinh vật gây hại","PHI (ngày)","Độ mặn ‰","Lô","Mưa 24h VNDMS (mm)","Trạm","Giờ đo"],...fl("event").sort((a,b)=>a.ts<b.ts?-1:1).map(e=>[(fget(e.plotId)||{}).name,e.ts,(STEP[e.type]||[])[2],e.stage,e.desc,e.input,e.ai,e.qty,e.unit,e.source,e.pest,e.phi,e.sal,(fget(e.batchId)||{}).code,e.snap&&e.snap.r?e.snap.r[1]:"",e.snap&&e.snap.r?e.snap.r[0]:"",e.snap&&e.snap.r?tlab(e.snap.r[2]):""])],
+  "khach-hang":[["Tên","Loại","Điện thoại","Địa chỉ","MST/CCCD","Công nợ (đ)"],...fl("customer").map(c=>[c.name,c.type,c.phone,c.address,c.tax,cusDebt(c.id)])],
+  "don-hang":[["Ngày","Khách hàng","Lô","Vùng trồng","kg","Đơn giá","Thành tiền"],...fl("order").map(o=>[o.date,(fget(o.customerId)||{}).name,(fget(o.batchId)||{}).code,(fget(o.plotId)||{}).name,o.qtyKg,o.price,o.amount])],
+  "thanh-toan":[["Ngày","Khách hàng","Số tiền","Ghi chú"],...fl("payment").map(p=>[p.date,(fget(p.customerId)||{}).name,p.amount,p.note])],
+  "lo-hang":[["Mã lô","Vùng trồng","Ngày thu hoạch","kg","Còn lại kg"],...fl("batch").map(b=>[b.code,(fget(b.plotId)||{}).name,b.date,b.qtyKg,batchLeft(b)])]};
+ Object.entries(tabs).forEach(([k,rows],i)=>setTimeout(()=>dl(k+"-"+localISO(new Date())+".csv",csv(rows),"text/csv;charset=utf-8"),i*400));toast("Đang tải 6 tệp CSV (mở bằng Excel)");return tabs}
+
+/* ----- Dữ liệu MẪU (đánh dấu, xoá được) ----- */
+async function makeSample(){if(fl("grower",g=>g.sample).length){toast("Đã có dữ liệu mẫu");return}
+ const S={sample:true};const g=await fSave({...S,id:uid("g"),t:"grower",name:"MẪU – Nguyễn Văn A (xoá được)",phone:"0900000000",address:"Ấp MẪU, xã Kiên Lương, tỉnh An Giang",isOrg:false,idNo:"(mẫu)"});
+ const poly=[[104.66480,10.23075],[104.66590,10.23070],[104.66595,10.22990],[104.66485,10.22985]];
+ const p=await fSave({...S,id:uid("p"),t:"plot",growerId:g.id,name:"MẪU – Vườn khóm líp 1",address:"Ấp MẪU, xã Kiên Lương, tỉnh An Giang",crop:"Khóm (dứa)",variety:"Khóm Queen (mẫu)",plantDate:"2025-06-01",harvestFrom:"3",harvestTo:"6",yieldT:"20",households:"1",cultivation:"Ngoài trời",standard:"VietGAP",process:"Quy trình VietGAP khóm (mẫu)",records:true,export:false,codeStatus:"Chưa nộp",poly,areaM2:polyArea(poly),center:centroid(poly)});
+ const c=await fSave({...S,id:uid("c"),t:"customer",name:"MẪU – Thương lái B",type:"Thương lái",phone:"0911111111",address:"Rạch Giá (mẫu)"});
+ const ev=(ts,o)=>fSave({...S,id:uid("e"),t:"event",plotId:p.id,ts,photos:[],...o});
+ await ev("2026-10-01T07:00",{type:"fert",stage:"nuôi trái",input:"NPK 16-16-8 (mẫu)",qty:"20",unit:"kg",source:"Đại lý MẪU, HĐ 001"});
+ await ev("2026-10-20T06:30",{type:"spray",stage:"nuôi trái",input:"Thuốc MẪU 25SC",ai:"(mẫu)",qty:"200",unit:"ml",pest:"Rệp sáp",phi:"7",worker:"A"});
+ await ev("2026-10-25T16:00",{type:"water",input:"",source:"Mương trữ ngọt",sal:"0.3",qty:"5",unit:"m³",snap:null});
+ const h=await ev("2026-11-05T06:00",{type:"harvest",stage:"thu hoạch",qty:"500",snap:null});
+ const b=await fSave({...S,id:uid("b"),t:"batch",plotId:p.id,code:"KL-MAU-261105-1",date:"2026-11-05T06:00",qtyKg:500,harvestEventId:h.id});h.batchId=b.id;await fSave(h);
+ await ev("2026-11-05T09:00",{type:"pack",batchId:b.id,qty:"480",input:"Sọt nhựa 20 kg",source:"Tại vườn"});
+ const o=await fSave({...S,id:uid("o"),t:"order",customerId:c.id,batchId:b.id,plotId:p.id,date:"2026-11-05T10:00",qtyKg:480,price:9000,amount:4320000});
+ await ev("2026-11-05T10:00",{type:"sell",batchId:b.id,orderId:o.id,customerId:c.id,qty:"480",price:"9000"});
+ await fSave({...S,id:uid("pay"),t:"payment",customerId:c.id,orderId:o.id,date:"2026-11-05T10:00",amount:2000000,note:"Đặt cọc (mẫu)"});
+ F.cur=p.id;fRefresh();toast("Đã tạo dữ liệu MẪU");return {g,p,c,b,o}}
+async function deleteSample(){const sp=new Set(fl("plot",p=>p.sample).map(p=>p.id)),sc=new Set(fl("customer",c=>c.sample).map(c=>c.id));
+ const xs=[...F.R.values()].filter(r=>r.sample||sp.has(r.plotId)||sc.has(r.customerId)||(r.t==="plot"&&fget(r.growerId)&&fget(r.growerId).sample));for(const r of xs)await fDel(r.id);
+ for(const r of [...F.R.values()].filter(r=>r.t==="payment"&&!F.R.get(r.customerId)))await fDel(r.id);fRefresh();toast("Đã xoá "+xs.length+" bản ghi mẫu")}
+
+function fRefresh(){for(const f of [renderFarm,renderDiary,renderCus,plotLayer])try{f()}catch(e){console.error(f.name,e)}}
+async function farmInit(){try{await DB.open();for(const r of await DB.all("rec"))F.R.set(r.id,r);F.ready=true}catch(e){console.error(e);F.err=e.message;toast("Không mở được bộ nhớ máy: "+e.message)}
+ fRefresh();const w=setInterval(()=>{if(mapReady){clearInterval(w);plotLayer()}},500);traceFromHash()}
+</script>
+<script>
+/* ===== DẪN ĐƯỜNG ===== */
+let dest=null,routeCoords=null,routeSteps=[],meMarker=null,watchId=null,destMarker=null,lastPos=null,warned={},follow=false,lastRouteAt=0,routeFromPos=null;
+function navUI(){
+ const opts=[[PIN.name,PIN.lat,PIN.lon],...GATES.map(g=>[g.n,g.lat,g.lon]),...PLACES.map(p=>[p.n,p.lat,p.lon])];
+ $("#t-nav").innerHTML=`<div class="card"><h3>Chọn điểm đến</h3><select id="dsel" style="width:100%">${opts.map(o=>`<option value="${o[1]},${o[2]}">${o[0]}</option>`).join("")}</select>
+ <div style="margin-top:6px"><button class="btn" onclick="const v=$('#dsel').value.split(',');setDest(+v[0],+v[1],$('#dsel').selectedOptions[0].text)">🧭 Dẫn đường</button>
+ <button class="btn sec" onclick="pickMode=true;$('#bpick').classList.add('on');window.scrollTo(0,0);toast('Chạm lên bản đồ để chọn điểm')">🎯 Chọn trên bản đồ</button></div></div>
+ <div class="card" id="navinfo"><p class="muted">Chưa có điểm đến. Ứng dụng dùng GPS điện thoại để hiện vị trí của bạn, vẽ tuyến (OSRM), báo khoảng cách/thời gian, chỉ dẫn rẽ và thông báo khi còn 500 m, 100 m và khi tới nơi. Bấm “✈️ Bay 3D” sau khi có tuyến để xem bay dọc tuyến.</p></div>
+ <div class="card"><label><input type="checkbox" id="fol" onchange="follow=this.checked"> Camera 3D bám theo tôi khi di chuyển</label><br>
+ <button class="btn red" onclick="stopNav()">⏹ Dừng dẫn đường</button></div>`;
+}
+navUI();
+function meMk(){if(!map||!lastPos)return;if(!meMarker){const el=document.createElement("div");el.className="mk me";el.textContent="•";meMarker=new maplibregl.Marker({element:el}).setLngLat([lastPos.lon,lastPos.lat]).addTo(map)}else meMarker.setLngLat([lastPos.lon,lastPos.lat])}
+function setDest(lat,lon,name){dest={lat,lon,name};warned={};D.nextStep=null;D.remain=null;
+ if(map){if(destMarker)destMarker.remove();const el=document.createElement("div");el.className="mk pin";el.style.background="#27ae60";el.textContent="🏁";destMarker=new maplibregl.Marker({element:el}).setLngLat([lon,lat]).addTo(map)}
+ showTab("nav");toast("Điểm đến: "+name);routeFromPos=null;updateNav(true);startWatch()}
+function startWatch(){if(!navigator.geolocation){toast("Thiết bị không hỗ trợ định vị – tuyến tính từ điểm ghim");return}
+ if(watchId!=null)return;
+ watchId=navigator.geolocation.watchPosition(p=>{lastPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,hd:p.coords.heading};meMk();if(dest&&!D.routeGPS)routeFromPos=null;
+  if(follow&&map)map.easeTo({center:[lastPos.lon,lastPos.lat],zoom:17,pitch:is3D?70:0,bearing:(lastPos.hd!=null&&!isNaN(lastPos.hd))?lastPos.hd:map.getBearing(),duration:900});
+  updateNav(false)},e=>{toast("Không lấy được GPS ("+e.message+"). Tuyến tính từ điểm ghim.");if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function stopNav(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;dest=null;routeCoords=null;routeSteps=[];D.route=null;
+ if(map&&map.getSource("route"))map.getSource("route").setData({type:"FeatureCollection",features:[]});if(destMarker)destMarker.remove();$("#navbox").style.display="none";navUI()}
+async function routeFrom(lat,lon){
+ routeFromPos={lat,lon};lastRouteAt=Date.now();D.routeGPS=!!lastPos;
+ try{const j=await getJSON(`https://router.project-osrm.org/route/v1/driving/${lon},${lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&steps=true`,12000);
+  if(j.code!=="Ok"||!j.routes.length)throw new Error(j.code);const r=j.routes[0];routeCoords=r.geometry.coordinates;
+  routeSteps=r.legs[0].steps.map(s=>({loc:s.maneuver.location,txt:stepVi(s),d:s.distance,ty:s.maneuver.type}));
+  // nối đoạn cuối từ điểm cuối đường tới đích nếu đích nằm ngoài đường
+  const last=routeCoords[routeCoords.length-1];if(hav(last[1],last[0],dest.lat,dest.lon)>30)routeCoords=routeCoords.concat([[dest.lon,dest.lat]]);
+  D.route={dist:r.distance,dur:r.duration,kind:"Đường bộ (OSRM)"};
+ }catch(e){routeCoords=[[lon,lat],[dest.lon,dest.lat]];routeSteps=[];const d=hav(lat,lon,dest.lat,dest.lon);D.route={dist:d,dur:d/(25/3.6),kind:"Đường thẳng (không lấy được tuyến đường bộ)"}}
+ if(map&&map.getSource("route")){map.getSource("route").setData({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:routeCoords}});
+  const b=routeCoords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(routeCoords[0],routeCoords[0]));if(!follow)map.fitBounds(b,{padding:60,pitch:is3D?55:0,maxZoom:16})}
+ renderNav();
+}
+function stepVi(s){const m=s.maneuver,mod={left:"rẽ trái","slight left":"chếch trái","sharp left":"rẽ gắt trái",right:"rẽ phải","slight right":"chếch phải","sharp right":"rẽ gắt phải",straight:"đi thẳng",uturn:"quay đầu"}[m.modifier]||"";
+ const t={depart:"Xuất phát",arrive:"Tới nơi",turn:mod?mod[0].toUpperCase()+mod.slice(1):"Rẽ","new name":"Đi tiếp",continue:"Đi tiếp "+mod,roundabout:"Vào vòng xoay","rotary":"Vào vòng xoay",fork:"Tại ngã ba "+mod,"end of road":"Cuối đường "+mod,merge:"Nhập làn","on ramp":"Lên đường","off ramp":"Rời đường",notification:"Đi tiếp"}[m.type]||"Đi tiếp";
+ return t+(s.name?" – "+s.name:"")}
+function updateNav(force){if(!dest)return;const from=lastPos||{lat:PIN.lat,lon:PIN.lon};if(lastPos&&!D.routeGPS)routeFromPos=null;
+ if(force||!routeFromPos||(lastPos&&hav(from.lat,from.lon,routeFromPos.lat,routeFromPos.lon)>300&&Date.now()-lastRouteAt>30000))routeFrom(from.lat,from.lon);
+ const d=hav(from.lat,from.lon,dest.lat,dest.lon);
+ if(lastPos){const hit=[[500,"Còn khoảng 500 m tới "+dest.name],[100,"Sắp tới "+dest.name+" (≈100 m)"],[30,"Đã tới "+dest.name]].filter(([th])=>d<=th&&!warned[th]);hit.forEach(([th])=>warned[th]=1);if(hit.length)notify("Dẫn đường",hit[hit.length-1][1])}
+ if(lastPos&&routeSteps.length){const nx=routeSteps.find(s=>s.ty!=="depart"&&hav(from.lat,from.lon,s.loc[1],s.loc[0])>15&&!warned["p"+s.loc]);if(nx){const ds=hav(from.lat,from.lon,nx.loc[1],nx.loc[0]);if(ds<80&&!warned["s"+nx.loc]){warned["s"+nx.loc]=1;notify("Chỉ dẫn","Sau "+Math.round(ds)+" m: "+nx.txt)}if(ds<15)warned["p"+nx.loc]=1;D.nextStep=nx.txt+" ("+Math.round(ds)+" m)"}}
+ D.remain=d;renderNav()}
+function renderNav(){if(!dest)return;const r=D.route||{};const rem=D.remain;
+ const etaMin=r.dur!=null?Math.max(1,Math.round(r.dur/60*(rem&&r.dist?Math.min(1,rem/r.dist):1))):null;
+ const html=`🏁 <b>${dest.name}</b><br>📏 Còn ${rem!=null?(rem>=1000?fmt(rem/1000,2)+" km":Math.round(rem)+" m"):"…"} (đường chim bay) · Tuyến ${r.dist!=null?fmt(r.dist/1000,2)+" km":"…"} · ⏱ ~${etaMin??"…"} phút${D.nextStep?"<br>➡️ "+D.nextStep:""}<br><span style="opacity:.8;font-size:11.5px">${r.kind||"Đang tính tuyến…"}${lastPos?" · GPS ±"+Math.round(lastPos.acc)+" m":" · tính từ điểm ghim (chưa có GPS)"}</span>`;
+ $("#navbox").innerHTML=html+` <a href="#" style="color:#fff;float:right" onclick="stopNav();return false">✖</a>`;$("#navbox").style.display="block";
+ const ni=$("#navinfo");if(ni)ni.innerHTML=`<p>${html}</p><h3>Các bước</h3><ol style="padding-left:18px;font-size:13px">${routeSteps.map(s=>`<li>${s.txt} – ${Math.round(s.d)} m</li>`).join("")||"<li>Đi theo hướng đường thẳng trên bản đồ</li>"}</ol><p class="src">Tuyến OSRM (hồ sơ ô tô, dữ liệu OSM); đường nhỏ/bờ ruộng có thể chưa có – chú ý thực tế. Thời gian ước tính theo ô tô.</p>`}
+$("#bme").onclick=()=>{if(!navigator.geolocation){toast("Không hỗ trợ định vị");return}toast("Đang lấy vị trí…",2500);navigator.geolocation.getCurrentPosition(p=>{lastPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};meMk();
+ if(map)map.flyTo({center:[lastPos.lon,lastPos.lat],zoom:16,pitch:is3D?60:0});toast("Bạn cách điểm ghim "+fmt(hav(lastPos.lat,lastPos.lon,PIN.lat,PIN.lon)/1000,1)+" km");if(dest)updateNav(false)},e=>toast("Không lấy được vị trí: "+e.message),{enableHighAccuracy:true,timeout:15000})};
+
+/* ===== CẢNH BÁO ===== */
+function checkAlerts(){
+ const O=D.O||{},I=D.I||{},a=[];
+ O.wlAll&&O.wlAll.filter(s=>wlLevel(s)>=1).forEach(s=>{const l=wlLevel(s);a.push([l>=2?"":"o",`🌊 ${s.name} ≥ BĐ${l}`,`Mực nước ${s.river} ${fmt(s.value,2)} m lúc ${tlab(s.obs_time)} (BĐ1/2/3: ${s.alarm.map(x=>fmt(x,2)).join("/")} m) – trạm cách ${fmt(s.dist_km,0)} km. Theo dõi thông báo PCTT.`])});
+ O.rainAll&&O.rainAll.filter(s=>s.rain24>50).forEach(s=>a.push(["o","⛈️ Mưa to tại "+s.name,`${fmt(s.rain24)} mm/24h (đến ${tlab(s.obs_time)}) – khơi rãnh, hoãn bón phân.`]));
+ if(I.us&&I.us.sal>=1)a.push(["","🧂 Nước mặn "+I.us.sal+"‰","Số đo bạn nhập lúc "+I.us.t+": đóng cống, không tưới nước kênh."]);
+ if(!O.rain&&!O.wl)a.push(["b","ℹ️ Không có dữ liệu hiện tại","Không có số đo chính thức ≤ 24 giờ – ứng dụng không đưa ra cảnh báo. Cập nhật bằng update_data.py."]);
+ if(!a.length)a.push(["g","✅ Không có cảnh báo","Số đo chính thức hiện tại chưa vượt ngưỡng."]);
+ const box=$("#alerts");if(box)box.innerHTML=`<div class="card"><h3>Cảnh báo (từ số đo chính thức)</h3>${a.map(x=>`<div class="alert ${x[0]}"><b>${x[1]}</b><br>${x[2]}</div>`).join("")}</div>`;
+ notifyTransitions(O,I);
+}
+
+function notifyTransitions(O,I){ // chỉ báo khi số đo MỚI vượt (hoặc tăng) mức so với lần trước
+ let st={};try{st=JSON.parse(localStorage.getItem("kl_alert_state")||"{}")}catch(e){}
+ const out=[];
+ (O.wlAll||[]).forEach(s=>{const k="wl:"+s.name,l=wlLevel(s)||0,prev=st[k]&&st[k].l||0,t=s.obs_time;
+  if(l>prev&&l>=1)out.push([`🌊 ${s.name} vượt BĐ${l}`,`Mực nước ${s.river} ${fmt(s.value,2)} m lúc ${tlab(t)} (BĐ${l}: ${fmt(s.alarm[l-1],2)} m).`]);
+  else if(l<prev)out.push([`✅ ${s.name} xuống dưới BĐ${prev}`,`Mực nước ${fmt(s.value,2)} m lúc ${tlab(t)}.`]);
+  st[k]={l,t}});
+ (O.rainAll||[]).forEach(s=>{const k="rain:"+s.name+s.code,big=s.rain24>50?1:0,prev=st[k]&&st[k].t;
+  if(big&&prev!==s.obs_time)out.push([`⛈️ Mưa to tại ${s.name}`,`${fmt(s.rain24)} mm/24h đến ${tlab(s.obs_time)}.`]);st[k]={l:big,t:big?s.obs_time:null}});
+ if(I.us&&I.us.sal>=1&&st.sal!==I.us.iso){out.push([`🧂 Nước mặn ${I.us.sal}‰`,"Đóng cống, không tưới nước kênh."]);st.sal=I.us.iso}
+ try{localStorage.setItem("kl_alert_state",JSON.stringify(st))}catch(e){}
+ out.forEach(x=>notify(x[0],x[1]));
+}
+
+/* ===== QUYỀN & CÀI ĐẶT (1 chạm) ===== */
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;permBanner()});
+async function permState(){const r={notif:"Notification" in window?Notification.permission:"unsupported",geo:"prompt"};
+ try{if(navigator.permissions){r.geo=(await navigator.permissions.query({name:"geolocation"})).state}}catch(e){}return r}
+async function permBanner(){const el=$("#perm");if(!el)return;const p=await permState();
+ const needN=p.notif==="default",needG=p.geo==="prompt",inst=!!deferredInstall;
+ if(localStorage.getItem("kl_perm_dismiss")&&!inst){el.style.display="none";return}
+ if(!needN&&!needG&&!inst){el.style.display="none";return}
+ el.innerHTML=`${needN||needG?`🔔📍 Bật thông báo cảnh báo & định vị để ứng dụng tự báo khi mực nước/mưa vượt ngưỡng và dẫn đường. <button class="btn" onclick="grantAll()">Bật (1 chạm)</button>`:""}
+  ${inst?`<button class="btn sec" onclick="installApp()">📲 Cài vào màn hình chính</button>`:""} <a href="#" onclick="localStorage.setItem('kl_perm_dismiss',1);$('#perm').style.display='none';return false" style="float:right">✖</a>`;
+ el.style.display="block"}
+async function grantAll(){
+ try{if("Notification" in window&&Notification.permission==="default"){const r=await Notification.requestPermission();toast(r==="granted"?"Đã bật thông báo":"Chưa bật thông báo")}}catch(e){}
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{lastPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};meMk();toast("Đã bật định vị – cách điểm ghim "+fmt(hav(lastPos.lat,lastPos.lon,PIN.lat,PIN.lon)/1000,1)+" km");permBanner()},()=>{toast("Chưa cấp quyền định vị");permBanner()},{enableHighAccuracy:true,timeout:15000});
+ permBanner()}
+async function installApp(){if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;permBanner()}
+
+/* ===== NGUỒN ===== */
+$("#t-src").innerHTML=`<div class="card"><h3>Phân loại dữ liệu</h3><table><tr><th>Dữ liệu</th><th>Loại</th></tr>
+<tr><td>Mưa (24h/3 ngày/7 ngày, từng lần đo), mực nước + mức báo động, nhiệt độ, gió – trạm KTTV</td><td><span class="live">số đo chính thức</span> VNDMS (Cục QLĐĐ & PCTT). Nhúng bằng <code>update_data.py</code>; ứng dụng tự đọc <code>official.json</code> mới hơn mỗi 30 phút nếu được phục vụ cùng thư mục. Số đo &gt; 24 giờ bị ẩn.</td></tr>
+<tr><td>Độ mặn</td><td><b>chưa có số đo chính thức công khai</b>; chỉ dùng số bạn tự nhập (ghi rõ)</td></tr>
+<tr><td>Thủy triều Hà Tiên/Rạch Giá</td><td><b>chưa có số đo chính thức công khai</b></td></tr>
+<tr><td>Dự báo thời tiết, mưa, ET0; mực nước biển</td><td><span class="ref">mô hình Open-Meteo</span> – không phải cơ quan nhà nước, không dùng cho chỉ số/cảnh báo</td></tr>
+<tr><td>Lịch triều cường âm lịch</td><td>Tính thiên văn trong máy</td></tr>
+<tr><td>Vị trí cống, địa danh</td><td>OpenStreetMap 09/11/2026 (vị trí gần đúng)</td></tr>
+<tr><td>Phân tích đất 2024, ngưỡng mặn, bản tin mặn, kỹ thuật, mô hình/dự án</td><td><span class="ref">tài liệu tham khảo</span> có link nguồn</td></tr>
+<tr><td>Vùng gợi ý trên bản đồ</td><td><span class="ref">minh họa</span>, tắt mặc định</td></tr>
+<tr><td>Tuyến đường</td><td>OSRM (OpenStreetMap)</td></tr></table>
+<p class="src">Số đo chính thức lấy lúc: <b>${OFF?tlab(OFF.fetched_at):"chưa có"}</b>${OFF&&OFF.errors&&OFF.errors.length?" · lỗi khi lấy: "+OFF.errors.length:""}.</p></div>
+<div class="card"><h3>Cổng dữ liệu chưa đọc tự động được</h3><ul style="padding-left:18px;font-size:13px;margin:0">
+<li><a href="https://vndms.gov.vn" target="_blank">vndms.gov.vn</a> – lớp quan trắc lưu vực/độ mặn (LayerData/GetLayersData, GetLayersQuanTracLuuVuc) yêu cầu đăng nhập (401).</li>
+<li><a href="https://kttvnb.vn" target="_blank">kttvnb.vn</a> (Đài KTTV khu vực Nam Bộ) – chặn truy cập tự động (kiểm tra bot); mở bằng trình duyệt.</li>
+<li><a href="https://nchmf.gov.vn" target="_blank">nchmf.gov.vn</a> – bản tin dự báo chính thức (văn bản), không có API số liệu.</li>
+<li><a href="http://www.siwrr.org.vn" target="_blank">siwrr.org.vn</a> (Viện KH Thủy lợi miền Nam – bản tin mặn) – máy chủ lỗi 500 khi truy cập tự động.</li>
+<li><a href="http://xamnhapman.tcthuyloi.gov.vn" target="_blank">xamnhapman.tcthuyloi.gov.vn</a> – lỗi 500; <a href="https://thuyloivietnam.vn" target="_blank">thuyloivietnam.vn</a> – lỗi 502.</li>
+<li><a href="https://kttvangiang.vn" target="_blank">kttvangiang.vn</a>, <a href="https://quantrac.angiang.gov.vn" target="_blank">quantrac.angiang.gov.vn</a>, <a href="https://snnptnt.angiang.gov.vn" target="_blank">snnptnt.angiang.gov.vn</a>, <a href="https://stnmt.angiang.gov.vn" target="_blank">stnmt.angiang.gov.vn</a> – không kết nối được khi cập nhật.</li>
+<li>RYNAN – chỉ trong app <a href="https://apps.apple.com/us/app/mekong/id1260839043" target="_blank">RYNAN Mekong</a>.</li></ul></div>
+<div class="card"><h3>Nguồn</h3><ol style="padding-left:18px;font-size:13px">${SOURCES.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join("")}</ol>
+<p class="src">Ứng dụng chỉ để tham khảo. Luôn theo thông báo chính thức của UBND xã Kiên Lương, Chi cục Thủy lợi An Giang, Đài KTTV khu vực Nam Bộ.</p></div>`;
+
+/* ===== KHỞI ĐỘNG ===== */
+try{initMap()}catch(e){console.error(e);map=null;$("#map").insertAdjacentHTML("beforeend",'<div class="alert" style="position:absolute;top:35%;left:10px;right:10px;z-index:9">Không khởi tạo được bản đồ 3D (trình duyệt/thiết bị chưa bật WebGL). Hãy mở bằng Chrome bản mới. Các tab dữ liệu bên dưới vẫn dùng được.</div>')}
+farmInit();
+let lastLoad=0;
+async function autoLoad(){lastLoad=Date.now();try{await loadAll()}catch(e){console.error(e)}}
+autoLoad();
+setInterval(autoLoad,30*60*1000);                       // tự tải lại số đo mỗi 30 phút
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastLoad>10*60*1000)autoLoad()}); // mở lại app → cập nhật ngay
+window.addEventListener("online",autoLoad);
+permBanner();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(e=>console.warn("SW",e));
+</script>
+</body>
+</html>

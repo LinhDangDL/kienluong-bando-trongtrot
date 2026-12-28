@@ -1,0 +1,510 @@
+{
+ "fetched_at": "2026-11-19T07:53:02+07:00",
+ "provider": "VNDMS – Cục Quản lý đê điều và Phòng, chống thiên tai",
+ "provider_url": "https://vndms.gov.vn",
+ "radius_km": 100.0,
+ "pin": [
+  10.230439,
+  104.665304
+ ],
+ "stations": [
+  {
+   "kind": "rain",
+   "name": "Châu Đốc",
+   "code": "66760",
+   "province": "An Giang",
+   "river": "Hậu",
+   "agency": "TV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.706,
+   "lon": 105.125,
+   "dist_km": 73.0,
+   "detail_id": "66760",
+   "detail_src": "TV",
+   "value": 1.0,
+   "unit": "mm/24h",
+   "obs_time": "2026-11-18T07:00:00+07:00",
+   "series": [
+    [
+     "2026-11-18T07:00:00+07:00",
+     1.0
+    ]
+   ],
+   "alarm": null,
+   "rain24": 1.0,
+   "rain3d": 1.0,
+   "rain7d": 37.0
+  },
+  {
+   "kind": "temp",
+   "name": "Rạch Giá",
+   "code": null,
+   "province": null,
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.00861,
+   "lon": 105.0825,
+   "dist_km": 51.9,
+   "detail_id": "50",
+   "detail_src": "temperature_kt",
+   "value": 27.1,
+   "unit": "Độ C",
+   "obs_time": "2026-11-19T04:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "temp",
+   "name": "Châu Đốc",
+   "code": null,
+   "province": null,
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.70194,
+   "lon": 105.12778,
+   "dist_km": 72.9,
+   "detail_id": "44",
+   "detail_src": "temperature_kt",
+   "value": 28.0,
+   "unit": "Độ C",
+   "obs_time": "2026-11-19T01:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "temp",
+   "name": "Phú Quốc",
+   "code": null,
+   "province": null,
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.21667,
+   "lon": 103.9667,
+   "dist_km": 76.5,
+   "detail_id": "422",
+   "detail_src": "temperature_kt",
+   "value": 28.9,
+   "unit": "Độ C",
+   "obs_time": "2026-11-19T04:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wind",
+   "name": "Rạch Giá",
+   "code": null,
+   "province": "Kiên Giang",
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.01667,
+   "lon": 105.0667,
+   "dist_km": 49.9,
+   "detail_id": "40",
+   "detail_src": "Wind",
+   "value": 3.6,
+   "unit": "km/h",
+   "obs_time": "2026-11-19T04:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wind",
+   "name": "Châu Đốc",
+   "code": null,
+   "province": "An Giang",
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.7,
+   "lon": 105.1333,
+   "dist_km": 73.1,
+   "detail_id": "242",
+   "detail_src": "Wind",
+   "value": 0.0,
+   "unit": "km/h",
+   "obs_time": "2026-11-19T01:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wind",
+   "name": "Phú Quốc",
+   "code": null,
+   "province": "Kiên Giang",
+   "river": null,
+   "agency": "KTTV",
+   "source_label": "Trạm Khí tượng – ngành KTTV",
+   "lat": 10.21667,
+   "lon": 103.9667,
+   "dist_km": 76.5,
+   "detail_id": "38",
+   "detail_src": "Wind",
+   "value": 10.8,
+   "unit": "km/h",
+   "obs_time": "2026-11-19T04:00:00+07:00",
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Tri Tôn",
+   "code": "66764",
+   "province": "An Giang",
+   "river": "Kênh Tri Tôn",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.43333,
+   "lon": 105.05,
+   "dist_km": 47.8,
+   "detail_id": "66764",
+   "detail_src": "Water",
+   "value": 0.88,
+   "unit": "m",
+   "obs_time": "2026-11-19T07:00:00+07:00",
+   "series": [
+    [
+     "2026-11-18T01:00:00+07:00",
+     0.77
+    ],
+    [
+     "2026-11-18T07:00:00+07:00",
+     0.96
+    ],
+    [
+     "2026-11-18T13:00:00+07:00",
+     0.91
+    ],
+    [
+     "2026-11-18T19:00:00+07:00",
+     0.76
+    ],
+    [
+     "2026-11-19T01:00:00+07:00",
+     0.64
+    ],
+    [
+     "2026-11-19T07:00:00+07:00",
+     0.88
+    ]
+   ],
+   "alarm": [
+    2.0,
+    2.4,
+    2.8
+   ],
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Xuân Tô",
+   "code": null,
+   "province": "An Giang",
+   "river": "Kênh Vĩnh Tế",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.604,
+   "lon": 104.939,
+   "dist_km": 51.2,
+   "detail_id": null,
+   "detail_src": null,
+   "value": null,
+   "unit": null,
+   "obs_time": null,
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Rạch Giá",
+   "code": null,
+   "province": "An Giang",
+   "river": "Túy Loan",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.0,
+   "lon": 105.08334,
+   "dist_km": 52.4,
+   "detail_id": null,
+   "detail_src": null,
+   "value": null,
+   "unit": null,
+   "obs_time": null,
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Xẻo Rô",
+   "code": null,
+   "province": "An Giang",
+   "river": "Cái lớn",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 9.88333,
+   "lon": 105.08472,
+   "dist_km": 60.0,
+   "detail_id": null,
+   "detail_src": null,
+   "value": null,
+   "unit": null,
+   "obs_time": null,
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Tân Hiệp",
+   "code": null,
+   "province": "An Giang",
+   "river": "Kênh Cái Sắn",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.114,
+   "lon": 105.286,
+   "dist_km": 69.1,
+   "detail_id": null,
+   "detail_src": null,
+   "value": null,
+   "unit": null,
+   "obs_time": null,
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Châu Đốc",
+   "code": "66760",
+   "province": "An Giang",
+   "river": "Hậu",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.706,
+   "lon": 105.125,
+   "dist_km": 73.0,
+   "detail_id": "66760",
+   "detail_src": "Water",
+   "value": 1.55,
+   "unit": "m",
+   "obs_time": "2026-11-19T07:00:00+07:00",
+   "series": [
+    [
+     "2026-11-18T01:00:00+07:00",
+     1.68
+    ],
+    [
+     "2026-11-18T03:00:00+07:00",
+     1.85
+    ],
+    [
+     "2026-11-18T07:00:00+07:00",
+     1.53
+    ],
+    [
+     "2026-11-18T13:00:00+07:00",
+     1.32
+    ],
+    [
+     "2026-11-18T19:00:00+07:00",
+     0.9
+    ],
+    [
+     "2026-11-19T01:00:00+07:00",
+     1.5
+    ],
+    [
+     "2026-11-19T03:00:00+07:00",
+     1.9
+    ],
+    [
+     "2026-11-19T07:00:00+07:00",
+     1.55
+    ]
+   ],
+   "alarm": [
+    3.0,
+    3.5,
+    4.0
+   ],
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Long Xuyên",
+   "code": "66762",
+   "province": "An Giang",
+   "river": "Hậu",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.378,
+   "lon": 105.45,
+   "dist_km": 87.4,
+   "detail_id": "66762",
+   "detail_src": "Water",
+   "value": 1.33,
+   "unit": "m",
+   "obs_time": "2026-11-19T07:00:00+07:00",
+   "series": [
+    [
+     "2026-11-18T01:00:00+07:00",
+     1.84
+    ],
+    [
+     "2026-11-18T07:00:00+07:00",
+     1.33
+    ],
+    [
+     "2026-11-18T13:00:00+07:00",
+     1.12
+    ],
+    [
+     "2026-11-18T19:00:00+07:00",
+     0.49
+    ],
+    [
+     "2026-11-19T01:00:00+07:00",
+     1.75
+    ],
+    [
+     "2026-11-19T02:00:00+07:00",
+     1.89
+    ],
+    [
+     "2026-11-19T07:00:00+07:00",
+     1.33
+    ]
+   ],
+   "alarm": [
+    1.9,
+    2.2,
+    2.5
+   ],
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Tân Châu",
+   "code": "69759",
+   "province": "An Giang",
+   "river": "Tiền",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.8,
+   "lon": 105.2167,
+   "dist_km": 87.5,
+   "detail_id": "69759",
+   "detail_src": "Water",
+   "value": 1.54,
+   "unit": "m",
+   "obs_time": "2026-11-19T07:00:00+07:00",
+   "series": [
+    [
+     "2026-11-18T01:00:00+07:00",
+     1.6
+    ],
+    [
+     "2026-11-18T03:00:00+07:00",
+     1.77
+    ],
+    [
+     "2026-11-18T07:00:00+07:00",
+     1.53
+    ],
+    [
+     "2026-11-18T13:00:00+07:00",
+     1.32
+    ],
+    [
+     "2026-11-18T19:00:00+07:00",
+     0.91
+    ],
+    [
+     "2026-11-19T01:00:00+07:00",
+     1.43
+    ],
+    [
+     "2026-11-19T04:00:00+07:00",
+     1.8
+    ],
+    [
+     "2026-11-19T07:00:00+07:00",
+     1.54
+    ]
+   ],
+   "alarm": [
+    3.5,
+    4.0,
+    4.5
+   ],
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  },
+  {
+   "kind": "wl",
+   "name": "Chợ Mới",
+   "code": null,
+   "province": "An Giang",
+   "river": "Rạch Ông Chưởng",
+   "agency": "KTTV",
+   "source_label": "Trạm Thủy văn – ngành KTTV",
+   "lat": 10.41604,
+   "lon": 105.5511,
+   "dist_km": 99.1,
+   "detail_id": null,
+   "detail_src": null,
+   "value": null,
+   "unit": null,
+   "obs_time": null,
+   "series": null,
+   "alarm": null,
+   "rain24": null,
+   "rain3d": null,
+   "rain7d": null
+  }
+ ],
+ "errors": [],
+ "not_available": [
+  "Độ mặn: VNDMS không có lớp độ mặn công khai (lớp quan trắc lưu vực cần đăng nhập – 401)",
+  "Thủy triều trạm Hà Tiên/Rạch Giá: không có số liệu công khai trên VNDMS tại thời điểm cập nhật"
+ ]
+}
